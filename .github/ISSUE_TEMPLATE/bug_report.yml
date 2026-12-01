@@ -1,0 +1,97 @@
+name: Laporan bug
+description: Ada yang tidak berjalan seperti seharusnya (plugin DSH atau MCP server)
+title: '[Bug]: '
+labels: ['bug']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Terima kasih sudah meluangkan waktu. Sebelum mengisi, cek dulu bagian
+        **Troubleshooting** di [README](https://github.com/wahanggaaa-code/dsh-plugin-chromium#10-troubleshooting)
+        dan cari issue yang sudah ada.
+
+        ⚠️ **Jangan pernah menempel cookie, token, atau isi profil browser.** Ganti dengan `***`.
+
+  - type: dropdown
+    id: form
+    attributes:
+      label: Bentuk paket
+      description: Anda memakai dsh-plugin-chromium sebagai apa?
+      options:
+        - Plugin DSH
+        - MCP server (Claude Desktop, Cursor, VS Code, LM Studio, Codex, …)
+        - Playground / skrip sendiri
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Versi dsh-plugin-chromium
+      description: Isi output `npm ls dsh-plugin-chromium` atau versi di `package.json`.
+      placeholder: '0.1.0'
+    validations:
+      required: true
+
+  - type: input
+    id: browser
+    attributes:
+      label: Browser & versi
+      description: Helium / Chrome / Edge / Brave beserta versinya.
+      placeholder: 'Helium 0.x di Windows 11'
+    validations:
+      required: true
+
+  - type: input
+    id: env
+    attributes:
+      label: OS & versi Node.js
+      placeholder: 'Windows 11 24H2 · Node.js 22.19.0'
+    validations:
+      required: true
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: Apa yang terjadi?
+      description: Jelaskan hasil nyata yang Anda lihat.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Apa yang Anda harapkan?
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Langkah reproduksi
+      description: Semakin sedikit langkah, semakin cepat diperbaiki.
+      placeholder: |
+        1. Jalankan `npm run try`
+        2. Ketik `open https://example.com`
+        3. Ketik `snap`
+        4. Muncul error …
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log / pesan error
+      description: Output terminal, error DSH, atau stderr MCP. Hapus data sensitif dulu.
+      render: shell
+    validations:
+      required: false
+
+  - type: textarea
+    id: config
+    attributes:
+      label: Konfigurasi yang dipakai
+      description: Bagian relevan dari config DSH atau environment variable MCP (tanpa token/kredensial).
+      render: yaml
+    validations:
+      required: false

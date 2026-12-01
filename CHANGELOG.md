@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.1.0] - 2024-12-01
+## [0.1.0] - 2026-12-01
 
 ### Added
 - **Multi-browser support**: kontrol Helium, Chrome, Edge, Brave via `browserType` config
@@ -16,6 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Keamanan**: profil terpisah per browser, tab user dilindungi, folder upload terbatas, `requireApproval` untuk tool sensitif
 - **Auto-launch** browser dengan flag anti-throttling (background tetap aktif)
 - **Backward-compat**: `HeliumSession` alias, `heliumPath` → `browserPath`, legacy `findHelium`/`launchHelium`
+- **CI**: GitHub Actions menjalankan `npm test` (Node 22 & 24) untuk setiap push ke `main` dan pull request
+- **Template kontribusi**: form issue laporan bug & usulan fitur, template pull request
+- **Dokumentasi**: screenshot README untuk mode teks dan mode visual, bisa dibuat ulang lewat `scripts/readme-shot.mjs`
 
 ### Changed
 - Refactor `HeliumSession` → `BrowserSession` (multi-browser core)
@@ -40,4 +43,3 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Planned
 - Firefox/Safari support via Marionette/WebKit protocols
 - Plugin detail page (icon, screenshots, locale)
-- Official npm publish

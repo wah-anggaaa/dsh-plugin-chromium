@@ -31,3 +31,9 @@ coverage/
 .env
 .env.local
 .env.*.local
+
+# Scratch dump lokal (gh api, dll.) — jangan pernah di-commit, bisa berisi data pribadi
+c2.json
+commits.json
+emails.json
+user.json

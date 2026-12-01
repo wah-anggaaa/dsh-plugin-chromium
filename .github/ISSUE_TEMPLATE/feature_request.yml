@@ -1,0 +1,61 @@
+name: Usulan fitur
+description: Ide tool, opsi konfigurasi, atau dukungan browser baru
+title: '[Fitur]: '
+labels: ['enhancement']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Terima kasih atas idenya! Baca dulu bagian **Struktur kode** di
+        [README](https://github.com/wahanggaaa-code/dsh-plugin-chromium#11-struktur-kode)
+        supaya tahu di mana perubahan biasanya dilakukan.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Masalah yang ingin diselesaikan
+      description: Situasi nyata apa yang membuat Anda butuh fitur ini?
+      placeholder: 'Saya perlu … karena …'
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Usulan solusi
+      description: Bentuk tool, parameter, atau opsi konfigurasi yang Anda bayangkan.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatif yang sudah dicoba
+      description: Cara lain untuk mencapai hal yang sama, atau apakah Anda sudah memakai tool yang ada.
+    validations:
+      required: false
+
+  - type: dropdown
+    id: scope
+    attributes:
+      label: Cakupan
+      description: Bagian mana yang akan terpengaruh?
+      multiple: true
+      options:
+        - Daftar tool (lib/tools.js)
+        - Core sesi/browser (lib/session.js)
+        - Snapshot / mode visual (lib/snapshot.js)
+        - Konfigurasi (lib/config.js)
+        - MCP server (mcp-server.js)
+        - Browser baru (Firefox/Safari)
+        - Dokumentasi
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Kesediaan berkontribusi
+      options:
+        - label: Saya bersedia membuat pull request untuk fitur ini
+          required: false

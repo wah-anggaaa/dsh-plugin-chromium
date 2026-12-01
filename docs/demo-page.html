@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Toko Uji — Keyboard Mekanikal</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: #1c1e21; background: #f4f5f7;
+  }
+  header {
+    display: flex; align-items: center; gap: 28px; padding: 14px 32px;
+    background: #fff; border-bottom: 1px solid #e4e6eb;
+  }
+  .brand { font-weight: 700; font-size: 18px; letter-spacing: -.2px; }
+  .brand span { color: #2563eb; }
+  nav { display: flex; gap: 22px; }
+  nav a { color: #4b5563; text-decoration: none; }
+  nav a[aria-current] { color: #2563eb; font-weight: 600; }
+  .cart { margin-left: auto; padding: 8px 16px; border: 1px solid #d1d5db; background: #fff; border-radius: 999px; cursor: pointer; }
+  main { max-width: 1040px; margin: 0 auto; padding: 36px 24px 56px; }
+  h1 { font-size: 28px; margin: 0 0 6px; letter-spacing: -.5px; }
+  .lede { color: #6b7280; margin: 0 0 26px; }
+  .search { display: flex; gap: 10px; margin-bottom: 22px; }
+  .search input {
+    flex: 1; padding: 13px 16px; font-size: 15px; border: 1px solid #d1d5db; border-radius: 10px;
+    background: #fff; box-shadow: 0 1px 2px rgba(16,24,40,.04);
+  }
+  .search button {
+    padding: 0 24px; font-size: 15px; font-weight: 600; color: #fff; background: #2563eb;
+    border: 0; border-radius: 10px; cursor: pointer;
+  }
+  .toolbar { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; color: #6b7280; font-size: 14px; }
+  .toolbar select { padding: 8px 12px; border: 1px solid #d1d5db; border-radius: 8px; background: #fff; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  article {
+    background: #fff; border: 1px solid #e4e6eb; border-radius: 14px; overflow: hidden;
+    box-shadow: 0 1px 2px rgba(16,24,40,.05);
+  }
+  .shot { height: 118px; display: flex; align-items: center; justify-content: center; }
+  .shot svg { width: 92px; height: 48px; }
+  .a { background: linear-gradient(135deg, #dbeafe, #eff6ff); color: #2563eb; }
+  .b { background: linear-gradient(135deg, #ede9fe, #f5f3ff); color: #7c3aed; }
+  .c { background: linear-gradient(135deg, #dcfce7, #f0fdf4); color: #059669; }
+  .body { padding: 14px 16px 18px; }
+  .body h2 { font-size: 15px; margin: 0 0 4px; }
+  .meta { color: #6b7280; font-size: 13px; margin: 0 0 6px; }
+  .price { font-weight: 700; font-size: 16px; margin: 0 0 12px; }
+  .row { display: flex; gap: 8px; }
+  .row button { flex: 1; padding: 9px 0; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .add { border: 0; color: #fff; background: #111827; }
+  .wish { border: 1px solid #d1d5db; background: #fff; color: #374151; }
+  footer { color: #9ca3af; font-size: 13px; margin-top: 34px; display: flex; gap: 18px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Toko<span>Uji</span></div>
+  <nav>
+    <a href="/" aria-current="page">Beranda</a>
+    <a href="/keyboard">Keyboard</a>
+    <a href="/promo">Promo</a>
+  </nav>
+  <button class="cart">Keranjang (2)</button>
+</header>
+<main>
+  <h1>Keyboard mekanikal</h1>
+  <p class="lede">208 produk · gratis ongkir di atas Rp 250.000</p>
+  <form class="search" onsubmit="event.preventDefault()">
+    <input name="q" type="search" placeholder="Cari produk, misalnya keyboard 65%" aria-label="Cari produk">
+    <button type="submit">Cari</button>
+  </form>
+  <div class="toolbar">
+    <label for="sort">Urutkan</label>
+    <select id="sort" aria-label="Urutkan">
+      <option>Paling relevan</option>
+      <option>Harga terendah</option>
+      <option>Harga tertinggi</option>
+    </select>
+    <a href="/keyboard?page=2" style="margin-left:auto;color:#2563eb;text-decoration:none">Halaman 1 dari 7 →</a>
+  </div>
+  <div class="grid">
+    <article>
+      <div class="shot a"><svg viewBox="0 0 88 46" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="10" width="82" height="26" rx="5"/><path d="M11 17h4M21 17h4M31 17h4M41 17h4M51 17h4M61 17h4M71 17h5M17 24h4M27 24h4M37 24h4M47 24h4M57 24h4M67 24h4M28 31h32"/></svg></div>
+      <div class="body">
+        <h2>Keyboard 65% Hot-swap</h2>
+        <p class="meta">Gasket mount · Brown switch</p>
+        <p class="price">Rp 489.000</p>
+        <div class="row"><button class="add">Tambah ke keranjang</button><button class="wish">♡</button></div>
+      </div>
+    </article>
+    <article>
+      <div class="shot b"><svg viewBox="0 0 88 46" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="10" width="82" height="26" rx="5"/><path d="M11 17h4M21 17h4M31 17h4M41 17h4M51 17h4M61 17h4M71 17h5M17 24h4M27 24h4M37 24h4M47 24h4M57 24h4M67 24h4M28 31h32"/></svg></div>
+      <div class="body">
+        <h2>Keyboard 75% Wireless</h2>
+        <p class="meta">Tri-mode · Silent switch</p>
+        <p class="price">Rp 675.000</p>
+        <div class="row"><button class="add">Tambah ke keranjang</button><button class="wish">♡</button></div>
+      </div>
+    </article>
+    <article>
+      <div class="shot c"><svg viewBox="0 0 88 46" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="10" width="82" height="26" rx="5"/><path d="M11 17h4M21 17h4M31 17h4M41 17h4M51 17h4M61 17h4M71 17h5M17 24h4M27 24h4M37 24h4M47 24h4M57 24h4M67 24h4M28 31h32"/></svg></div>
+      <div class="body">
+        <h2>Keyboard 60% Aluminium</h2>
+        <p class="meta">CNC case · Tactile switch</p>
+        <p class="price">Rp 1.250.000</p>
+        <div class="row"><button class="add">Tambah ke keranjang</button><button class="wish">♡</button></div>
+      </div>
+    </article>
+  </div>
+  <footer>
+    <span>© 2026 TokoUji (halaman demo)</span>
+    <a href="/bantuan" style="color:#6b7280;text-decoration:none">Bantuan</a>
+    <a href="/privasi" style="color:#6b7280;text-decoration:none">Privasi</a>
+  </footer>
+</main>
+</body>
+</html>

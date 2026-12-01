@@ -1,9 +1,10 @@
 # dsh-plugin-chromium
 
 [![npm version](https://img.shields.io/npm/v/dsh-plugin-chromium.svg)](https://www.npmjs.com/package/dsh-plugin-chromium)
+[![CI](https://github.com/wahanggaaa-code/dsh-plugin-chromium/actions/workflows/ci.yml/badge.svg)](https://github.com/wahanggaaa-code/dsh-plugin-chromium/actions/workflows/ci.yml)
+[![npm downloads](https://img.shields.io/npm/dm/dsh-plugin-chromium.svg)](https://www.npmjs.com/package/dsh-plugin-chromium)
 [![license](https://img.shields.io/npm/l/dsh-plugin-chromium.svg)](LICENSE)
 [![node](https://img.shields.io/node/v/dsh-plugin-chromium.svg)](package.json)
-[![tests](https://img.shields.io/badge/tests-70_passing-brightgreen)](test/)
 [![DSH](https://img.shields.io/badge/DSH-0.2.2--rc.5-blue)](https://github.com/deepseek-ai/dsh)
 
 Agen browser pribadi untuk **browser berbasis Chromium milik Anda** — **Helium, Google Chrome, Microsoft Edge, atau Brave** (pilih lewat `browserType`). AI bisa membuka situs, membaca isi halaman, klik, mengetik, mengisi form, dan pindah tab memakai browser Anda sendiri. Login dan cookie yang tersimpan di browser itu ikut terpakai.
@@ -17,6 +18,16 @@ Satu kode inti tersedia dalam **dua bentuk**:
 
 Keduanya memakai `lib/` yang sama, jadi 17 tool (18 dengan mode visual), konfigurasi, dan perilakunya identik.
 
+<p align="center">
+  <img src="docs/screenshot-snapshot.png" width="880" alt="Halaman toko yang seluruh elemennya diberi kotak dan nomor ref">
+</p>
+
+<p align="center"><sub>
+Tampilan nyata dari <code>helium_screenshot</code>: setiap elemen yang bisa disentuh diberi nomor, jadi AI cukup memanggil
+<code>helium_click {ref: 9}</code> untuk menekan "Tambah ke keranjang".
+Gambar ini dibuat ulang oleh <code>scripts/readme-shot.mjs</code> di atas <code>docs/demo-page.html</code>.
+</sub></p>
+
 **Mode kendali penuh** sudah aktif secara default:
 - AI bisa menjawab popup `confirm`/`prompt`, hover, drag-and-drop, upload, dan download.
 - AI juga bisa menjalankan JavaScript, tetapi **hanya dengan izin Anda setiap kali**.
@@ -27,12 +38,12 @@ Keduanya memakai `lib/` yang sama, jadi 17 tool (18 dengan mode visual), konfigu
 Anda: "Buka tokopedia, cari keyboard mekanikal di bawah 500rb, rangkum 5 teratas"
   │
   ▼
-DeepSeek (model) ──memanggil tool──▶ dsh-plugin-helium ──CDP (127.0.0.1:9222)──▶ Helium
+DeepSeek (model) ──memanggil tool──▶ dsh-plugin-chromium ──CDP (127.0.0.1:9222)──▶ browser Chromium
   ▲                                         │
   └──── daftar elemen bernomor + teks ◀─────┘
 ```
 
-Helium dibangun di atas Chromium, jadi plugin ini mengendalikannya lewat **Chrome DevTools Protocol** (memakai `playwright-core`). Model tidak perlu kemampuan vision. Setiap halaman diubah menjadi teks seperti ini:
+Helium, Chrome, Edge, dan Brave sama-sama berbasis Chromium dan berbicara lewat **Chrome DevTools Protocol**, jadi plugin ini mengendalikan semuanya dengan `playwright-core`. Model tidak perlu kemampuan vision. Setiap halaman diubah menjadi teks seperti ini:
 
 ```
 Tab #2 · Quotes to Scrape
@@ -61,7 +72,7 @@ Kalau hanya memakai **versi MCP**, cukup Node.js ≥ 20 dan Helium. DSH dan pnpm
 ## 2. Instal plugin
 
 ```bash
-cd dsh-plugin-helium
+cd dsh-plugin-chromium
 npm install                                   # pasang playwright-core dll.
 dsh plugin --profile web add "$(pwd)"         # daftarkan ke profil "web"
 dsh --profile web --dump-config | grep -A2 helium-browser   # pastikan sudah masuk
@@ -69,6 +80,11 @@ dsh --profile web --dump-config | grep -A2 helium-browser   # pastikan sudah mas
 
 Perintah `add` dengan path lokal membuat *link*. Kalau Anda mengubah kode, cukup restart DSH tanpa perlu instal ulang.
 Kalau Anda juga memakai profil lain (misalnya `tui` atau `headless`), ulangi perintah `add` dengan `--profile` yang sesuai.
+
+Atau pasang dari npm (tanpa clone):
+```bash
+dsh plugin --profile web add dsh-plugin-chromium
+```
 
 ## 3. Jalankan
 
@@ -213,6 +229,15 @@ Untuk MCP, set env `HELIUM_VISION=true`.
 | `helium_mouse` | `click`, `double_click`, `right_click`, `move` (hover), `drag`, `down`/`up`, dan `scroll` di koordinat **x,y gambar terakhir**. Hasilnya langsung screenshot baru |
 | `helium_type` (tanpa ref), `helium_press` | Untuk mengetik atau menekan tombol setelah klik di canvas, game, atau editor. Hasilnya juga berupa screenshot |
 
+<p align="center">
+  <img src="docs/screenshot-vision.png" width="880" alt="Screenshot mode visual dengan kotak ref dan grid koordinat setiap 100 piksel">
+</p>
+
+<p align="center"><sub>
+Dengan <code>grid: true</code> (atau <code>look grid</code> di playground), garis dan label koordinat ditambahkan supaya AI
+tahu titik pasti untuk <code>helium_mouse {x, y}</code> — berguna untuk canvas, WebGL, dan video.
+</sub></p>
+
 Cara kerjanya:
 - **AI memilih sendiri.** Kalau elemennya punya nomor, AI memakai `helium_click {ref}` karena paling tepat. Untuk canvas, WebGL/3D, video, peta, atau slider custom, AI memakai `helium_mouse`.
 - **Koordinat otomatis dipetakan.** Screenshot diperkecil ke `visionMaxWidth`. Kalau DSH memperkecilnya lagi untuk model, plugin menyesuaikan pemetaannya. Layar hi-DPI (scaling 125%/150%) juga sudah ditangani.
@@ -248,12 +273,12 @@ Kemampuan yang sudah diuji:
 Server MCP berjalan lewat **stdio**. Aplikasi klien yang menjalankannya, jadi Anda tidak perlu menyalakan apa pun secara manual.
 
 ```bash
-cd dsh-plugin-helium && npm install        # sekali saja
+cd dsh-plugin-chromium && npm install        # sekali saja
 node mcp-server.js --help                  # cek berjalan
 ```
 
-Di semua contoh berikut, ganti `/path/ke/dsh-plugin-helium` dengan path absolut folder ini.
-Di Windows, tulis backslash dobel di JSON, misalnya `C:\\Users\\budi\\dsh-plugin-helium\\mcp-server.js`.
+Di semua contoh berikut, ganti `/path/ke/dsh-plugin-chromium` dengan path absolut folder ini.
+Di Windows, tulis backslash dobel di JSON, misalnya `C:\\Users\\budi\\dsh-plugin-chromium\\mcp-server.js`.
 
 **Claude Desktop** (`claude_desktop_config.json`) · **Cursor** (`~/.cursor/mcp.json`) · **LM Studio** (`mcp.json`):
 ```json
@@ -261,7 +286,7 @@ Di Windows, tulis backslash dobel di JSON, misalnya `C:\\Users\\budi\\dsh-plugin
   "mcpServers": {
     "helium": {
       "command": "node",
-      "args": ["/path/ke/dsh-plugin-helium/mcp-server.js"],
+      "args": ["/path/ke/dsh-plugin-chromium/mcp-server.js"],
       "env": { "HELIUM_BLOCKED_DOMAINS": "klikbca.com,bri.co.id" }
     }
   }
@@ -272,21 +297,21 @@ Di Windows, tulis backslash dobel di JSON, misalnya `C:\\Users\\budi\\dsh-plugin
 ```json
 {
   "servers": {
-    "helium": { "type": "stdio", "command": "node", "args": ["/path/ke/dsh-plugin-helium/mcp-server.js"] }
+    "helium": { "type": "stdio", "command": "node", "args": ["/path/ke/dsh-plugin-chromium/mcp-server.js"] }
   }
 }
 ```
 
 **Claude Code:**
 ```bash
-claude mcp add helium -e HELIUM_BLOCKED_DOMAINS=klikbca.com -- node /path/ke/dsh-plugin-helium/mcp-server.js
+claude mcp add helium -e HELIUM_BLOCKED_DOMAINS=klikbca.com -- node /path/ke/dsh-plugin-chromium/mcp-server.js
 ```
 
 **Codex** (`~/.codex/config.toml`):
 ```toml
 [mcp_servers.helium]
 command = "node"
-args = ["/path/ke/dsh-plugin-helium/mcp-server.js"]
+args = ["/path/ke/dsh-plugin-chromium/mcp-server.js"]
 ```
 
 ### Konfigurasi MCP lewat environment variable
@@ -347,12 +372,15 @@ helium> eval document.title     # di playground TIDAK ada dialog izin
 ## 8. Tes
 
 ```bash
-npm test     # 47 tes: 14 tes browser + 15 tes kendali penuh + 9 tes mode visual + 9 tes MCP (memakai klien MCP resmi)
+npm test     # 72 tes: tes browser, kendali penuh, mode visual, MCP, dan lintas-browser
+             # (tes lintas-browser otomatis di-skip bila browser yang diuji tidak terpasang)
 HELIUM_TEST_BIN=/path/ke/helium npm test   # tes langsung dengan Helium Anda
 ```
 
 `npm test` membutuhkan browser Chromium untuk tes. Kalau belum ada: `npx playwright-core install chromium`.
 Folder `test/e2e/` berisi server model palsu untuk menguji alur lengkap di DSH tanpa API key. Gunakan `SCENARIO=evaluate` untuk menguji gerbang izin.
+
+**CI:** GitHub Actions menjalankan `npm test` di Node 22 dan 24 untuk setiap push ke `main` dan setiap pull request (`.github/workflows/ci.yml`). Jalankan tes yang sama di mesin Anda sebelum membuka PR. Butuh gambar README yang baru? `node scripts/readme-shot.mjs`.
 
 ## 9. Keamanan ⚠️
 
@@ -398,8 +426,9 @@ lib/session.js    # BrowserSession (alias HeliumSession): koneksi CDP, tab, semu
 lib/snapshot.js   # script di halaman: nomor elemen, teks, overlay [ref]/grid, perkecil screenshot
 lib/tools.js      # definisi 17 tool (nama, deskripsi, parameter)
 lib/locate.js     # mencari & menyalakan browser Chromium (Helium/Chrome/Edge/Brave)
-scripts/          # start-helium.sh / .ps1, playground try.mjs
+scripts/          # start-helium.sh / .ps1, playground try.mjs, generator gambar README
 test/             # tes browser, tes MCP, server model palsu (e2e DSH)
+docs/             # halaman demo + screenshot yang dipakai README
 ```
 
 **Menambah tool baru:** buat method di `BrowserSession`, lalu tambahkan `spec('helium_xxx', ...)` di `lib/tools.js`. Tool baru itu otomatis tersedia di plugin DSH **dan** MCP server sekaligus. Output object di dsh-tools 0.2.x **wajib** mendeklarasikan `additionalProperties`.

@@ -5,7 +5,7 @@ Terima kasih sudah tertarik berkontribusi! Dokumentasi ini menjelaskan cara berk
 ## Cara Berkontribusi
 
 ### 1. Melapor Bug
-- Buka issue di GitHub dengan label `bug`
+- Buka issue lewat form **Laporan bug** (`.github/ISSUE_TEMPLATE/bug_report.yml`)
 - Sertakan:
   - Versi DSH (`dsh --version`)
   - Versi plugin (`dsh plugin --profile web list`)
@@ -15,7 +15,7 @@ Terima kasih sudah tertarik berkontribusi! Dokumentasi ini menjelaskan cara berk
   - Cuplikan kode/konsol yang relevan
 
 ### 2. Meminta Fitur Baru
-- Buka issue dengan label `enhancement`
+- Buka issue lewat form **Usulan fitur** (`.github/ISSUE_TEMPLATE/feature_request.yml`)
 - Jelaskan use case-nya dan mengapa berguna
 - Jika memungkinkan, sertakan desain/sketsa API
 
@@ -75,11 +75,15 @@ test/
 
 ## Proses Release
 
-1. Update versi di `package.json` (semver)
-2. Update `CHANGELOG.md`
-3. Tag release: `git tag v0.x.y`
-4. Publish ke npm (jika diperlukan): `npm publish`
+1. Update versi di `package.json` (semver) dan `CHANGELOG.md`
+2. Jalankan `npm test` sampai lulus
+3. Commit, lalu tag: `git tag v0.x.y && git push origin v0.x.y`
+4. Publish ke npm: `npm publish --access public` (paket publik tanpa scope, jadi `--access public` hanya penegas)
+5. Buat **GitHub Release** untuk tag tersebut; salin isi bagian changelog sebagai catatan rilis
+
+CI akan menjalankan tes yang sama pada tag, jadi jangan publish sebelum CI hijau.
 
 ## Pertanyaan?
 
-Buka [Discussion](https://github.com/.../discussions) atau buka issue.
+Buka [Discussion](https://github.com/wahanggaaa-code/dsh-plugin-chromium/discussions) atau buka issue.
+Untuk celah keamanan, pakai [pelaporan privat](https://github.com/wahanggaaa-code/dsh-plugin-chromium/security/advisories/new) — jangan issue publik.

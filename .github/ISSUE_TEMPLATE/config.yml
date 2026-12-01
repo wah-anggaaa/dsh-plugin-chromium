@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Pertanyaan & diskusi
+    url: https://github.com/wahanggaaa-code/dsh-plugin-chromium/discussions
+    about: Untuk pertanyaan pemakaian, ide, atau bantuan umum.
+  - name: Masalah keamanan
+    url: https://github.com/wahanggaaa-code/dsh-plugin-chromium/security/advisories/new
+    about: Laporkan celah keamanan secara privat — jangan lewat issue publik (port CDP memberi akses penuh ke browser).
+  - name: Troubleshooting di README
+    url: https://github.com/wahanggaaa-code/dsh-plugin-chromium#10-troubleshooting
+    about: Daftar masalah umum dan solusinya.
