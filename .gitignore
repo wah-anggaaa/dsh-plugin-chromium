@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+
+# Build artifacts
+*.tgz
+*.log
+
+# Browser profiles (auto-generated)
+.dsh-*-profile/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Test artifacts
+coverage/
+*.lcov
+
+# Temporary files
+*.tmp
+*.temp
+.tmp/
+
+# Environment files
+.env
+.env.local
+.env.*.local
