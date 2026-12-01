@@ -40,6 +40,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Rilis otomatis** (`.github/workflows/release.yml`): push tag `v*` → tes → `npm stage publish --access public` → GitHub Release, mendukung trusted publishing (OIDC) atau secret `NPM_TOKEN`
+- `npm test` kini bisa melewati tes browser-terpasang lewat `DSH_TEST_INSTALLED_BROWSERS=0` (dipakai CI)
+
 ### Planned
 - Firefox/Safari support via Marionette/WebKit protocols
 - Plugin detail page (icon, screenshots, locale)

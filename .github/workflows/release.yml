@@ -1,0 +1,109 @@
+name: Release
+
+# Rilis otomatis: push tag vX.Y.Z → tes → stage paket ke npm → buat GitHub Release.
+#
+# Kenapa "stage" dan bukan langsung publish: akun ini bermode 2FA `auth-and-writes`,
+# sehingga publish yang membawa bukti 2FA wajib. `npm stage publish` menaruh versi di
+# registry tanpa akses publik dan tanpa prompt 2FA, lalu Anda menyetujuinya kapan saja
+# dengan kode OTP:
+#
+#   npm stage list
+#   npm stage approve <stage-id> --otp=<kode>
+#
+# Lihat https://docs.npmjs.com/cli/v11/commands/npm-stage
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Uji alur tanpa menyentuh npm (hanya tes + pratinjau isi paket)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write # membuat GitHub Release
+  id-token: write # trusted publishing (OIDC) ke npm
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: rilis ${{ github.ref_name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      # Kosong = pakai trusted publishing (OIDC). Isi secret NPM_TOKEN = pakai token.
+      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22.x'
+          cache: npm
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium for tests
+        run: npx --no-install playwright-core install --with-deps chromium
+
+      - name: Run tests
+        env:
+          DSH_TEST_INSTALLED_BROWSERS: '0'
+        run: npm test
+
+      - name: Pastikan versi package.json sama dengan tag
+        run: |
+          set -euo pipefail
+          PKG=$(node -p "require('./package.json').version")
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            TAG="${GITHUB_REF_NAME#v}"
+          else
+            TAG="$PKG"
+          fi
+          echo "package.json=$PKG tag=$TAG"
+          if [ "$PKG" != "$TAG" ]; then
+            echo "::error::Versi package.json ($PKG) tidak sama dengan tag ($TAG). Naikkan versi sebelum menandai."
+            exit 1
+          fi
+          echo "VERSION=$PKG" >> "$GITHUB_ENV"
+
+      - name: Pratinjau isi paket
+        run: npm pack --dry-run
+
+      - name: Stage paket ke npm (trusted publishing / OIDC)
+        if: github.ref_type == 'tag' && env.DRY_RUN != 'true' && env.NPM_TOKEN == ''
+        run: npm stage publish --access public --provenance
+
+      - name: Stage paket ke npm (NPM_TOKEN)
+        if: github.ref_type == 'tag' && env.DRY_RUN != 'true' && env.NPM_TOKEN != ''
+        run: npm stage publish --access public --provenance
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: Ringkasan langkah selanjutnya
+        if: github.ref_type == 'tag' && env.DRY_RUN != 'true'
+        run: |
+          {
+            echo "### v$VERSION di-stage di npm"
+            echo ""
+            echo "Setujui dengan 2FA kapan saja:"
+            echo '```bash'
+            echo "npm stage list"
+            echo "npm stage approve <stage-id> --otp=<kode>"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Buat GitHub Release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --generate-notes

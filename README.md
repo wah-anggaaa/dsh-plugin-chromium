@@ -384,6 +384,8 @@ Folder `test/e2e/` berisi server model palsu untuk menguji alur lengkap di DSH t
 
 Di CI, tes yang menyalakan **browser yang terpasang di mesin** dilewati lewat `DSH_TEST_INSTALLED_BROWSERS=0`: image runner GitHub membawa Edge preinstall yang port CDP-nya tidak selalu hidup di dalam container. Di mesin Anda tes itu tetap jalan, dan di situlah browser sungguhan divalidasi.
 
+**Rilis:** push tag `v*` memicu `.github/workflows/release.yml` — tes, lalu paket di-*stage* ke npm (`npm stage publish`, tanpa perlu OTP di CI) dan GitHub Release dibuat otomatis. Langkah terakhir tetap di tangan Anda: setujui paketnya dengan `npm stage approve <stage-id> --otp=<kode>`. Detail ada di [CONTRIBUTING.md](CONTRIBUTING.md#proses-release).
+
 ## 9. Keamanan ⚠️
 
 - Port CDP memberi **akses penuh** ke browser. Plugin menolak alamat selain `127.0.0.1`. Jangan pernah mengekspos port 9222 lewat ngrok, Cloudflare Tunnel, atau `--remote-debugging-address=0.0.0.0`.

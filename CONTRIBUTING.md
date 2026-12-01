@@ -80,13 +80,35 @@ test/
 
 ## Proses Release
 
-1. Update versi di `package.json` (semver) dan `CHANGELOG.md`
-2. Jalankan `npm test` sampai lulus
-3. Commit, lalu tag: `git tag v0.x.y && git push origin v0.x.y`
-4. Publish ke npm: `npm publish --access public` (paket publik tanpa scope, jadi `--access public` hanya penegas)
-5. Buat **GitHub Release** untuk tag tersebut; salin isi bagian changelog sebagai catatan rilis
+Rilis otomatis lewat GitHub Actions (`.github/workflows/release.yml`).
 
-CI akan menjalankan tes yang sama pada tag, jadi jangan publish sebelum CI hijau.
+1. Naikkan versi di `package.json` (semver) dan catat perubahan di `CHANGELOG.md`
+2. `npm test` sampai lulus
+3. Commit, lalu buat dan push tag: `git tag v0.x.y && git push origin v0.x.y`
+4. Workflow **Release** langsung jalan: tes → cek versi `package.json` = tag → `npm stage publish --access public` → GitHub Release
+5. **Setujui** paket yang di-stage, karena npm mewajibkan bukti 2FA untuk publikasi:
+
+   ```bash
+   npm stage list
+   npm stage approve <stage-id> --otp=<kode authenticator>
+   ```
+
+   Tanpa langkah ini versi tetap tidak bisa diakses publik.
+
+### Kenapa paket di-stage, bukan langsung publish?
+
+Akun dengan 2FA `auth-and-writes` tidak bisa menyelesaikan `npm publish` tanpa manusia yang mengetik OTP. `npm stage publish` menaruh versi di registry **tanpa akses publik** dan tanpa prompt 2FA, jadi CI bisa jalan otomatis sementara approval dilakukan kapan saja.
+
+### Kredensial yang perlu disiapkan sekali
+
+Pilih salah satu (workflow mendeteksi otomatis):
+
+| Jalur | Cara menyiapkan |
+|---|---|
+| **Trusted publishing (OIDC)** — disarankan | npmjs.com → halaman paket → *Settings* → *Trusted publishing* → tambahkan repo `wahanggaaa-code/dsh-plugin-chromium` dan workflow `release.yml`. Tidak perlu secret sama sekali |
+| **Token** | Buat granular access token (read/write) lalu simpan sebagai secret repo `NPM_TOKEN`. Token dengan *bypass 2FA* tidak lagi disarankan npm |
+
+Uji alur tanpa menyentuh npm: **Actions → Release → Run workflow** dengan `dry_run` = true.
 
 ## Pertanyaan?
 
