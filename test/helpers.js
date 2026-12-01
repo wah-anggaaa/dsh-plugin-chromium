@@ -48,3 +48,13 @@ export const TEST_PORTS = {
   multiBrowser: 9377,
   installedBrowsers: [9381, 9382, 9383, 9384],
 }
+
+/**
+ * Tes yang menyalakan browser yang benar-benar terpasang di mesin (Helium/Chrome/Edge/Brave).
+ * Set `DSH_TEST_INSTALLED_BROWSERS=0` untuk melewatinya — dipakai CI, karena image runner
+ * membawa Edge preinstall yang port CDP-nya tidak selalu hidup di dalam container.
+ * Di mesin pengembang biarkan menyala: tes ini yang memvalidasi browser sungguhan.
+ */
+export const testInstalledBrowsers = !['0', 'false', 'off'].includes(
+  String(process.env.DSH_TEST_INSTALLED_BROWSERS ?? '').toLowerCase(),
+)

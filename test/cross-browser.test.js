@@ -16,7 +16,7 @@ import { chromium } from 'playwright-core'
 import { BrowserSession } from '../lib/session.js'
 import { createToolSpecs } from '../lib/tools.js'
 import { BROWSER_TYPES, browserCandidates } from '../lib/locate.js'
-import { killBrowserOnPort } from './helpers.js'
+import { killBrowserOnPort, testInstalledBrowsers } from './helpers.js'
 
 const PAGE = `<!doctype html><title>Cross Browser</title><main>
 <h1>Uji lintas browser</h1>
@@ -79,6 +79,10 @@ after(async () => {
 
 for (const type of BROWSER_TYPES) {
   test(`[${type}] seluruh fitur browser bekerja`, async (t) => {
+    if (!testInstalledBrowsers) {
+      t.skip('DSH_TEST_INSTALLED_BROWSERS=0 — browser terpasang tidak diuji di sini')
+      return
+    }
     if (!installedBrowsers().includes(type)) {
       t.skip(`${type} tidak terpasang di mesin ini`)
       return

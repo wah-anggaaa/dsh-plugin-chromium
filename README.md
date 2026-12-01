@@ -382,6 +382,8 @@ Folder `test/e2e/` berisi server model palsu untuk menguji alur lengkap di DSH t
 
 **CI:** GitHub Actions menjalankan `npm test` di Node 22 dan 24 untuk setiap push ke `main` dan setiap pull request (`.github/workflows/ci.yml`). Jalankan tes yang sama di mesin Anda sebelum membuka PR. Butuh gambar README yang baru? `node scripts/readme-shot.mjs`.
 
+Di CI, tes yang menyalakan **browser yang terpasang di mesin** dilewati lewat `DSH_TEST_INSTALLED_BROWSERS=0`: image runner GitHub membawa Edge preinstall yang port CDP-nya tidak selalu hidup di dalam container. Di mesin Anda tes itu tetap jalan, dan di situlah browser sungguhan divalidasi.
+
 ## 9. Keamanan ⚠️
 
 - Port CDP memberi **akses penuh** ke browser. Plugin menolak alamat selain `127.0.0.1`. Jangan pernah mengekspos port 9222 lewat ngrok, Cloudflare Tunnel, atau `--remote-debugging-address=0.0.0.0`.

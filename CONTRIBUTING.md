@@ -46,7 +46,12 @@ npm test
 
 # Atau jalankan file tes tertentu
 node --test --test-concurrency=1 test/cross-browser.test.js
+
+# Lewati tes yang menyalakan browser terpasang di mesin (perilaku CI)
+DSH_TEST_INSTALLED_BROWSERS=0 npm test
 ```
+
+Tes yang menyalakan browser sungguhan (Helium/Chrome/Edge/Brave) **jalan di mesin Anda** — itu bagian yang tidak bisa digantikan CI, jadi jangan dilewati saat memeriksa perubahan di core browser.
 
 ## Arsitektur Plugin
 

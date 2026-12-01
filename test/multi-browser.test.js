@@ -18,7 +18,7 @@ import {
   BROWSER_TYPES, browserCandidates, defaultUserDataDir,
   findBrowser, findHelium, isLoopback, launchBrowser, launchHelium, probeCdp,
 } from '../lib/locate.js'
-import { killBrowserOnPort, TEST_PORTS } from './helpers.js'
+import { killBrowserOnPort, TEST_PORTS, testInstalledBrowsers } from './helpers.js'
 
 const BIN = process.env.HELIUM_TEST_BIN || chromium.executablePath()
 const PORT = TEST_PORTS.multiBrowser
@@ -143,6 +143,10 @@ test('isLoopback accepts localhost endpoints and rejects remote ones', () => {
 // ---------- e2e: browser sungguhan yang terpasang ----------
 
 test('every installed Chromium browser can be auto-launched and driven', async (t) => {
+  if (!testInstalledBrowsers) {
+    t.skip('DSH_TEST_INSTALLED_BROWSERS=0 — browser terpasang tidak diuji di sini')
+    return
+  }
   const installed = BROWSER_TYPES.filter((type) => browserCandidates(type).some((p) => existsSync(p)))
   if (!installed.length) {
     t.skip('tidak ada browser Chromium nyata yang terpasang (pakai HELIUM_TEST_BIN untuk menguji manual)')
