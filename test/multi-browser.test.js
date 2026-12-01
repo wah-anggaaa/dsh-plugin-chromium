@@ -120,6 +120,51 @@ test('browserCandidates differs between browser types', () => {
   assert.notStrictEqual(edge, brave)
 })
 
+test('browserCandidates on macOS checks .app bundle inside ~/Applications', () => {
+  const env = { HOME: '/Users/budi', PATH: '/opt/homebrew/bin:/usr/local/bin' }
+  const expected = {
+    helium: [
+      '/Applications/Helium.app/Contents/MacOS/Helium',
+      '/Users/budi/Applications/Helium.app/Contents/MacOS/Helium',
+    ],
+    chrome: [
+      '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+      '/Users/budi/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    ],
+    edge: [
+      '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
+      '/Users/budi/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
+    ],
+    brave: [
+      '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser',
+      '/Users/budi/Applications/Brave Browser.app/Contents/MacOS/Brave Browser',
+    ],
+  }
+  for (const [type, [sysApp, userApp]] of Object.entries(expected)) {
+    const cands = browserCandidates(type, 'darwin', env)
+    assert.strictEqual(cands[0], sysApp, `${type}: lokasi /Applications salah`)
+    assert.strictEqual(cands[1], userApp, `${type}: lokasi ~/Applications harus di dalam .app/Contents/MacOS`)
+    assert.ok(!cands.includes(`/Users/budi/Applications/${sysApp.split('/').pop()}`),
+      `${type}: tidak boleh mencari binary lepas langsung di ~/Applications`)
+  }
+})
+
+test('browserCandidates on Windows searches msedge.exe (and correct exe names) in PATH', () => {
+  const env = {
+    USERPROFILE: 'C:\\Users\\budi',
+    LOCALAPPDATA: 'C:\\Users\\budi\\AppData\\Local',
+    PROGRAMFILES: 'C:\\Program Files',
+    'PROGRAMFILES(X86)': 'C:\\Program Files (x86)',
+    PATH: 'D:\\Apps\\Edge;C:\\Tools\\Bin',
+  }
+  const edgeCands = browserCandidates('edge', 'win32', env)
+  assert.ok(edgeCands.includes('D:\\Apps\\Edge\\msedge.exe'), 'Edge di PATH harus mencari msedge.exe')
+  assert.ok(!edgeCands.includes('D:\\Apps\\Edge\\edge.exe'), 'Edge di PATH tidak boleh mencari edge.exe')
+  assert.ok(browserCandidates('helium', 'win32', env).includes('C:\\Tools\\Bin\\helium.exe'))
+  assert.ok(browserCandidates('chrome', 'win32', env).includes('C:\\Tools\\Bin\\chrome.exe'))
+  assert.ok(browserCandidates('brave', 'win32', env).includes('C:\\Tools\\Bin\\brave.exe'))
+})
+
 test('findBrowser uses the explicit path when given', () => {
   assert.strictEqual(findBrowser(BIN, 'helium'), BIN)
   assert.strictEqual(findBrowser(BIN, 'chrome'), BIN)

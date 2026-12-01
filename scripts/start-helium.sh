@@ -6,8 +6,12 @@ set -euo pipefail
 PORT="${PORT:-9222}"
 PROFILE="${PROFILE:-$HOME/.dsh-helium-profile}"
 
-if [[ -n "${HELIUM_PATH:-}" ]]; then BIN="$HELIUM_PATH"
-elif [[ "$(uname)" == "Darwin" ]]; then BIN="/Applications/Helium.app/Contents/MacOS/Helium"
+if [[ -n "${HELIUM_BROWSER_PATH:-}" ]]; then BIN="$HELIUM_BROWSER_PATH"
+elif [[ -n "${HELIUM_PATH:-}" ]]; then BIN="$HELIUM_PATH"
+elif [[ "$(uname)" == "Darwin" ]]; then
+  for c in "/Applications/Helium.app/Contents/MacOS/Helium" "$HOME/Applications/Helium.app/Contents/MacOS/Helium"; do
+    [[ -x "$c" ]] && { BIN="$c"; break; }
+  done
 else
   for c in helium helium-browser /usr/bin/helium /opt/helium/helium "$HOME/.local/bin/helium" "$HOME/Applications/Helium.AppImage"; do
     if command -v "$c" >/dev/null 2>&1 || [[ -x "$c" ]]; then BIN="$(command -v "$c" || echo "$c")"; break; fi
