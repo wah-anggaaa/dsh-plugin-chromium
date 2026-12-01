@@ -1,4 +1,4 @@
-// dsh-plugin-helium — biarkan agen DeepSeek Harness browsing memakai browser Chromium milik sendiri
+// dsh-plugin-chromium — biarkan agen DeepSeek Harness browsing memakai browser Chromium milik sendiri
 // (Helium, Chrome, Edge, atau Brave — pilih lewat config browserType).
 // (Versi MCP untuk aplikasi lain ada di mcp-server.js; keduanya memakai lib/ yang sama.)
 import { defineTool } from '@deepseek-ai/dsh-tools'

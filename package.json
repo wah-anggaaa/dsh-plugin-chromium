@@ -33,6 +33,7 @@
     "mcp-server.js",
     "lib",
     "scripts",
+    "docs",
     "cordis.patch.yml",
     "README.md",
     "LICENSE",
@@ -65,15 +66,11 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/USERNAME/dsh-plugin-chromium.git"
+    "url": "git+https://github.com/wahanggaaa-code/dsh-plugin-chromium.git"
   },
   "bugs": {
-    "url": "https://github.com/USERNAME/dsh-plugin-chromium/issues"
+    "url": "https://github.com/wahanggaaa-code/dsh-plugin-chromium/issues"
   },
-  "homepage": "https://github.com/USERNAME/dsh-plugin-chromium#readme",
-  "author": "dsh-plugin-chromium contributors",
-  "funding": {
-    "type": "github",
-    "url": "https://github.com/sponsors/USERNAME"
-  }
+  "homepage": "https://github.com/wahanggaaa-code/dsh-plugin-chromium#readme",
+  "author": "dsh-plugin-chromium contributors"
 }
