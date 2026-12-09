@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-chromium",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Personal browser agent for Chromium browsers (Helium, Chrome, Edge, Brave): a DeepSeek Harness plugin and an MCP server sharing one core.",
   "license": "MIT",
   "type": "module",
