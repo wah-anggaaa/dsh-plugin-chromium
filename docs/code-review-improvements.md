@@ -240,7 +240,7 @@ Perbaikan yang disarankan:
 - `npm ci --ignore-scripts` berhasil; audit npm melaporkan 0 vulnerability.
 - `npm run check` berhasil, termasuk syntax check source, scripts, dan seluruh test file.
 - `npm run test:unit` berhasil: 10 pass, 0 fail.
-- `npm test` berhasil: 85 test terdaftar, 35 pass, 50 skip, 0 fail. Skip terjadi karena executable Chromium Playwright tidak tersedia di `/home/user/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`; set `HELIUM_TEST_BIN` atau pasang browser untuk menjalankan coverage browser.
+- `npm test` berhasil: 87 test terdaftar, 37 pass, 50 skip, 0 fail. Skip terjadi karena executable Chromium Playwright tidak tersedia di `/home/user/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`; set `HELIUM_TEST_BIN` atau pasang browser untuk menjalankan coverage browser.
 - `npm pack --dry-run` berhasil dan paket berisi 21 file; root export, `./mcp`, dan `node mcp-server.js --help` juga berhasil di-smoke test.
 
 **Kesimpulan: review improvements selesai.** Satu-satunya catatan tersisa adalah validasi browser nyata yang memerlukan executable Chromium.

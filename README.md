@@ -375,7 +375,7 @@ helium> eval document.title     # di playground TIDAK ada dialog izin
 ```bash
 npm run check
 npm run test:unit
-npm test     # 85 tes: unit, tes browser, kendali penuh, mode visual, MCP, dan lintas-browser
+npm test     # 87 tes: unit, tes browser, kendali penuh, mode visual, MCP, dan lintas-browser
              # tes browser otomatis di-skip bila executable Chromium tidak tersedia
 HELIUM_TEST_BIN=/path/ke/helium npm test   # tes langsung dengan Helium Anda
 ```
