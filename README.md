@@ -132,7 +132,7 @@ Edit file patch milik profil, misalnya `~/.dsh/profiles/web/cordis.patch.yml`:
     maxTextChars: 4000
     workDir: ~/HeliumAgent                                # folder kerja: upload dari sini
     extraUploadDirs: [~/Dokumen/Lamaran]                  # folder tambahan untuk upload
-    requireApproval: [helium_evaluate, helium_upload]     # minta izin dulu untuk tool ini
+    requireApproval: [helium_evaluate, helium_upload, helium_dialog, helium_tabs] # tabs meminta izin saat action=close
     allowCloseUserTabs: true                              # agen boleh menutup tab Anda juga
 ```
 
@@ -167,7 +167,7 @@ Edit file patch milik profil, misalnya `~/.dsh/profiles/web/cordis.patch.yml`:
 | `visionQuality` | `80` | Kualitas JPEG screenshot |
 | `visionMarks` | `true` | Gambar kotak bernomor `[ref]` di atas elemen yang bisa diklik |
 | `mouseWaitMs` | `600` | Jeda setelah aksi mouse sebelum screenshot baru, supaya animasi sempat berjalan |
-| `requireApproval` | `[helium_evaluate]` | Tool yang selalu meminta izin Anda sebelum dijalankan. Bisa ditambah, misalnya `helium_upload` atau `helium_dialog` |
+| `requireApproval` | `[helium_evaluate, helium_upload, helium_dialog, helium_tabs]` | Tool sensitif yang meminta izin; `helium_tabs` meminta izin khusus saat `action=close` |
 
 Lokasi executable yang dideteksi otomatis per `browserType`:
 - **Helium**
@@ -203,7 +203,7 @@ Kalau tidak terdeteksi, isi `browserPath` dengan path lengkap executable browser
 | `helium_read` | Baca teks panjang per bagian (artikel) |
 | `helium_wait` | Tunggu sampai teks tertentu muncul, atau tunggu beberapa detik |
 | `helium_tabs` | Lihat daftar tab, pindah, buka, atau tutup tab |
-| `helium_screenshot` | Simpan screenshot PNG |
+| `helium_screenshot` | Simpan screenshot JPEG (atau gambar langsung dalam mode vision/MCP) |
 | `helium_hover` | Arahkan mouse ke elemen (membuka menu hover/tooltip) |
 | `helium_drag` | Drag-and-drop dari satu elemen ke elemen lain (kanban, slider, daftar yang bisa diurutkan) |
 | `helium_dialog` | Jawab popup `confirm`/`prompt`: OK atau Batal, plus isi teks untuk `prompt` |
@@ -333,8 +333,10 @@ args = ["/path/ke/dsh-plugin-chromium/mcp-server.js"]
 | `HELIUM_ALLOW_EVALUATE` | `allowEvaluate` |
 | `HELIUM_REQUIRE_APPROVAL` | `requireApproval` (dipisah koma) |
 | `HELIUM_APPROVAL_FALLBACK` | khusus MCP: `client` / `deny` (lihat di bawah) |
-| `HELIUM_ALLOW_CLOSE_USER_TABS` / `HELIUM_KEEP_ACTIVE` | `allowCloseUserTabs` / `keepActiveInBackground` |
-| `HELIUM_VISION` / `HELIUM_VISION_MAX_WIDTH` | `vision` / `visionMaxWidth` |
+| `HELIUM_ALLOW_CLOSE_USER_TABS` / `HELIUM_ALLOW_REMOTE_CDP` | `allowCloseUserTabs` / `allowRemoteCdp` |
+| `HELIUM_KEEP_ACTIVE` / `HELIUM_ACTION_TIMEOUT_MS` | `keepActiveInBackground` / `actionTimeoutMs` |
+| `HELIUM_VISION` / `HELIUM_VISION_MAX_WIDTH` / `HELIUM_VISION_QUALITY` | `vision` / `visionMaxWidth` / `visionQuality` |
+| `HELIUM_VISION_MARKS` / `HELIUM_MOUSE_WAIT_MS` | `visionMarks` / `mouseWaitMs` |
 | `HELIUM_CONFIG` | path file JSON berisi opsi apa pun dari tabel di bagian 4 |
 
 ### Kelebihan khusus versi MCP
@@ -342,7 +344,7 @@ args = ["/path/ke/dsh-plugin-chromium/mcp-server.js"]
 - **Tool annotations:**
   - Tool yang hanya membaca ditandai `readOnlyHint`.
   - `evaluate`, `upload`, `tabs`, dan `dialog` ditandai `destructiveHint`, sehingga klien bisa membedakan mana yang perlu izin.
-- **Persetujuan lewat elicitation:** tool di `HELIUM_REQUIRE_APPROVAL` (default `helium_evaluate`) memunculkan dialog *"Izinkan sekali ini?"* di aplikasi klien sebelum dijalankan.
+- **Persetujuan lewat elicitation:** tool di `HELIUM_REQUIRE_APPROVAL` (default `helium_evaluate`, `helium_upload`, `helium_dialog`, dan `helium_tabs` untuk `action=close`) memunculkan dialog *"Izinkan sekali ini?"* di aplikasi klien sebelum dijalankan.
   - Kalau klien belum mendukung elicitation, perilakunya diatur oleh `HELIUM_APPROVAL_FALLBACK`:
     - `client` (default): mengandalkan dialog izin tool bawaan klien. Jangan centang "always allow" untuk `helium_evaluate`.
     - `deny`: tool ditolak.
@@ -371,12 +373,14 @@ helium> eval document.title     # di playground TIDAK ada dialog izin
 ## 8. Tes
 
 ```bash
-npm test     # 74 tes: tes browser, kendali penuh, mode visual, MCP, dan lintas-browser
-             # (tes lintas-browser otomatis di-skip bila browser yang diuji tidak terpasang)
+npm run check
+npm run test:unit
+npm test     # 87 tes: unit, tes browser, kendali penuh, mode visual, MCP, dan lintas-browser
+             # tes browser otomatis di-skip bila executable Chromium tidak tersedia
 HELIUM_TEST_BIN=/path/ke/helium npm test   # tes langsung dengan Helium Anda
 ```
 
-`npm test` membutuhkan browser Chromium untuk tes. Kalau belum ada: `npx playwright-core install chromium`.
+Tes browser akan dijalankan bila executable Chromium tersedia; kalau belum ada, test runner memberi status skip dengan pesan yang jelas. Untuk menjalankan coverage browser lokal, pasang browser Playwright (`npx playwright-core install chromium`) atau set `HELIUM_TEST_BIN=/path/ke/browser`.
 Folder `test/e2e/` berisi server model palsu untuk menguji alur lengkap di DSH tanpa API key. Gunakan `SCENARIO=evaluate` untuk menguji gerbang izin.
 
 **CI:** GitHub Actions menjalankan `npm test` di Node 22 dan 24 untuk setiap push ke `main` dan setiap pull request (`.github/workflows/ci.yml`). Jalankan tes yang sama di mesin Anda sebelum membuka PR. Butuh gambar README yang baru? `node scripts/readme-shot.mjs`.
@@ -391,13 +395,13 @@ Di CI, tes yang menyalakan **browser yang terpasang di mesin** dilewati lewat `D
 - Login ke situs sensitif (bank, email utama) di profil agen hanya kalau memang perlu. Pakai `blockedDomains` untuk situs yang harus dilarang.
 - Halaman web bisa berisi **prompt injection**, yaitu teks yang mencoba memerintah AI. Setiap tool sudah memberi instruksi ke model untuk tidak membayar, mengirim pesan, posting, atau menghapus data tanpa konfirmasi Anda. Tetap awasi tindakan penting.
 - Folder `~/.dsh-helium-profile` berisi cookie dan token. Jangan di-commit atau dibagikan.
-- **`helium_evaluate` = kekuatan penuh.** JavaScript bisa membaca apa pun di halaman, termasuk isi kolom password yang di snapshot disamarkan, dan bisa bertindak atas nama Anda. Karena itu tool ini selalu meminta izin:
+- **`helium_evaluate` = kekuatan penuh.** JavaScript bisa membaca apa pun di halaman, termasuk isi kolom password yang di snapshot disamarkan, dan bisa bertindak atas nama Anda. Karena itu tool ini selalu meminta izin dan preview kode yang panjang diberi penanda truncation:
   - **Di DSH:** memakai gerbang persetujuan resmi (`tools/pre-execute` → `ask`). Muncul dialog izin di web UI/TUI. Kalau tidak ada kanal persetujuan (misalnya `dsh headless`), DSH otomatis **menolak**. Baca dulu kodenya sebelum klik izinkan.
   - **Di MCP:** memakai elicitation (lihat bagian 6).
   - Tidak butuh sama sekali? Set `allowEvaluate: false`.
-- **Upload hanya dari folder yang Anda izinkan.** Prompt injection dari halaman web tidak bisa menyuruh agen mengunggah `~/.ssh/id_rsa` atau dokumen pribadi lain.
-- **Popup konfirmasi tidak dijawab diam-diam.** Dengan `dialogPolicy: ask`, AI harus memutuskan secara eksplisit dan diinstruksikan bertanya ke Anda dulu untuk aksi yang tidak bisa dibatalkan.
-- **Menutup tab Anda** masih dimatikan secara default. Aktifkan dengan `allowCloseUserTabs: true` (DSH) atau `HELIUM_ALLOW_CLOSE_USER_TABS=true` (MCP).
+- **Upload hanya dari folder yang Anda izinkan.** Prompt injection dari halaman web tidak bisa menyuruh agen mengunggah `~/.ssh/id_rsa` atau dokumen pribadi lain. `helium_upload` juga meminta persetujuan secara default.
+- **Popup konfirmasi tidak dijawab diam-diam.** Dengan `dialogPolicy: ask`, AI harus memutuskan secara eksplisit; `helium_dialog` meminta persetujuan secara default.
+- **Menutup tab Anda** masih dimatikan secara default dan aksi `helium_tabs` dengan `action=close` meminta persetujuan. Aktifkan dengan `allowCloseUserTabs: true` (DSH) atau `HELIUM_ALLOW_CLOSE_USER_TABS=true` (MCP).
 
 ## 10. Troubleshooting
 

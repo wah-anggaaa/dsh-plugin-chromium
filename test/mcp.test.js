@@ -14,10 +14,17 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { ElicitRequestSchema } from '@modelcontextprotocol/sdk/types.js'
 import { createServer as createMcpServer, loadConfig, toJsonSchema, validateArgs } from '../mcp-server.js'
 import { probeCdp } from '../lib/locate.js'
-import { killBrowserOnPort } from './helpers.js'
+import { browserExecutableAvailable, freePort, killBrowserOnPort } from './helpers.js'
 
 const BIN = process.env.HELIUM_TEST_BIN || chromium.executablePath()
-const PORT = 9344
+const browserTest = (name, fn) => test(name, async (t) => {
+  if (!browserExecutableAvailable(BIN)) {
+    t.skip('Chromium executable is not installed; set HELIUM_TEST_BIN to run browser tests')
+    return
+  }
+  return fn(t)
+})
+let PORT
 const SERVER = fileURLToPath(new URL('../mcp-server.js', import.meta.url))
 
 let http, base, profile, client, transport
@@ -34,6 +41,7 @@ before(async () => {
   await new Promise((r) => http.listen(0, '127.0.0.1', r))
   base = `http://127.0.0.1:${http.address().port}`
   profile = mkdtempSync(join(tmpdir(), 'helium-mcp-'))
+  PORT = await freePort()
   transport = new StdioClientTransport({
     command: process.execPath,
     args: [SERVER],
@@ -107,6 +115,43 @@ test('client without elicitation + fallback deny: helium_evaluate is refused bef
   await c.close()
 })
 
+test('MCP approval preview marks truncated evaluate code', async () => {
+  const config = loadConfig({
+    HELIUM_AUTO_LAUNCH: 'false',
+    HELIUM_CDP_URL: 'http://127.0.0.1:1',
+    HELIUM_REQUIRE_APPROVAL: 'helium_evaluate',
+  })
+  const { server } = createMcpServer(config)
+  const [a, b] = InMemoryTransport.createLinkedPair()
+  const c = new Client({ name: 'preview-client', version: '1.0.0' }, { capabilities: { elicitation: { form: {} } } })
+  let message = ''
+  c.setRequestHandler(ElicitRequestSchema, async (req) => {
+    message = req.params.message
+    return { action: 'accept', content: { approve: true } }
+  })
+  await Promise.all([server.connect(a), c.connect(b)])
+  const res = await c.callTool({ name: 'helium_evaluate', arguments: { code: 'x'.repeat(2000) } })
+  assert.equal(res.isError, true)
+  assert.match(message, /truncated; 500 characters omitted/)
+  await c.close()
+})
+
+test('tabs list does not need approval, but tabs close does by default', async () => {
+  const config = loadConfig({ HELIUM_AUTO_LAUNCH: 'false', HELIUM_CDP_URL: 'http://127.0.0.1:1', HELIUM_APPROVAL_FALLBACK: 'deny' })
+  const { server } = createMcpServer(config)
+  const [a, b] = InMemoryTransport.createLinkedPair()
+  const c = new Client({ name: 'tabs-approval', version: '1.0.0' })
+  await Promise.all([server.connect(a), c.connect(b)])
+  const listed = await c.callTool({ name: 'helium_tabs', arguments: { action: 'list' } })
+  assert.equal(listed.isError, true)
+  assert.doesNotMatch(text(listed), /requires user approval/)
+  assert.match(text(listed), /not reachable/)
+  const closed = await c.callTool({ name: 'helium_tabs', arguments: { action: 'close', tabId: 1 } })
+  assert.equal(closed.isError, true)
+  assert.match(text(closed), /requires user approval/)
+  await c.close()
+})
+
 test('server exposes the 18 helium tools (vision on) with annotations and instructions', async () => {
   const { tools } = await client.listTools()
   assert.equal(tools.length, 18)
@@ -120,7 +165,7 @@ test('server exposes the 18 helium tools (vision on) with annotations and instru
   assert.match(client.getInstructions(), /helium_open/)
 })
 
-test('open → type → result, like a real model would', async () => {
+browserTest('open → type → result, like a real model would', async () => {
   const opened = await client.callTool({ name: 'helium_open', arguments: { url: base } })
   assert.ok(!opened.isError, text(opened))
   const line = text(opened).split('\n').find((l) => l.includes('"Cari produk"'))
@@ -129,7 +174,7 @@ test('open → type → result, like a real model would', async () => {
   assert.match(text(typed), /Hasil: sepatu lari/)
 })
 
-test('screenshot returns an inline image; helium_mouse acts on its coordinates and returns a new one', async () => {
+browserTest('screenshot returns an inline image; helium_mouse acts on its coordinates and returns a new one', async () => {
   const res = await client.callTool({ name: 'helium_screenshot', arguments: {} })
   const img = res.content.find((c) => c.type === 'image')
   assert.equal(img.mimeType, 'image/jpeg')
@@ -150,7 +195,7 @@ test('invalid arguments and blocked domains become tool errors, not crashes', as
   assert.match(text(blocked), /blocked/)
 })
 
-test('helium_evaluate asks the user via elicitation: approve', async () => {
+browserTest('helium_evaluate asks the user via elicitation: approve', async () => {
   elicitAnswer = 'approve'
   const res = await client.callTool({ name: 'helium_evaluate', arguments: { code: 'document.title' } })
   assert.ok(!res.isError, text(res))
@@ -158,7 +203,7 @@ test('helium_evaluate asks the user via elicitation: approve', async () => {
   assert.match(elicitMessages.at(-1), /helium_evaluate[\s\S]*document\.title/)
 })
 
-test('helium_evaluate: user declines or unchecks → tool error, code not run', async () => {
+browserTest('helium_evaluate: user declines or unchecks → tool error, code not run', async () => {
   elicitAnswer = 'decline'
   const res = await client.callTool({ name: 'helium_evaluate', arguments: { code: 'document.title = "DIRETAS"' } })
   assert.equal(res.isError, true)
@@ -171,7 +216,7 @@ test('helium_evaluate: user declines or unchecks → tool error, code not run', 
   assert.match(text(check), /"Toko MCP"/)
 })
 
-test('closing the MCP client leaves Helium running', async () => {
+browserTest('closing the MCP client leaves Helium running', async () => {
   await client.close()
   await new Promise((r) => setTimeout(r, 500))
   assert.ok(await probeCdp(`http://127.0.0.1:${PORT}`))

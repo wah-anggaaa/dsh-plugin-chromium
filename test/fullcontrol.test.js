@@ -1,5 +1,5 @@
 // Tes fitur "full control": dialog, hover, drag, upload, download, evaluate, flag anti-throttling.
-import { after, before, test } from 'node:test'
+import { after, before, test as nodeTest } from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -10,10 +10,17 @@ import { platform } from 'node:os'
 import { chromium } from 'playwright-core'
 import { HeliumSession } from '../lib/session.js'
 import { createToolSpecs } from '../lib/tools.js'
-import { killBrowserOnPort, processCommandLines } from './helpers.js'
+import { browserExecutableAvailable, freePort, killBrowserOnPort, killBrowserProcess, processCommandLines } from './helpers.js'
 
 const BIN = process.env.HELIUM_TEST_BIN || chromium.executablePath()
-const PORT = 9355
+const browserTest = (name, fn) => nodeTest(name, async (t) => {
+  if (!browserExecutableAvailable(BIN)) {
+    t.skip('Chromium executable is not installed; set HELIUM_TEST_BIN to run browser tests')
+    return
+  }
+  return fn(t)
+})
+let PORT
 
 const PAGE = `<!doctype html><title>Full Control</title><main>
 <h1>Uji kendali penuh</h1>
@@ -59,6 +66,7 @@ before(async () => {
   profile = mkdtempSync(join(tmpdir(), 'helium-full-'))
   work = join(profile, 'work')
   mkdirSync(work, { recursive: true })
+  PORT = await freePort()
   writeFileSync(join(work, 'foto.jpg'), 'fakejpg')
   writeFileSync(join(work, 'cv.pdf'), 'fakepdf')
   writeFileSync(join(profile, 'rahasia.txt'), 'jangan diunggah')
@@ -73,7 +81,8 @@ before(async () => {
 
 after(async () => {
   await session?.close()
-  try { killBrowserOnPort(PORT) } catch {}
+  killBrowserProcess(session?.launchedPid)
+  if (!session?.launchedPid) try { killBrowserOnPort(PORT) } catch {}
   http?.close()
   await new Promise((r) => setTimeout(r, 500))
   try { rmSync(profile, { recursive: true, force: true, maxRetries: 3 }) } catch {}
@@ -85,7 +94,7 @@ const refOf = (text, label) => {
   return Number(line.match(/\[(\d+)\]/)[1])
 }
 
-test('Helium is launched with anti-throttling flags', async () => {
+browserTest('Helium is launched with anti-throttling flags', async () => {
   const r = await session.open({ url: base })
   assert.match(r.text, /Uji kendali penuh/)
   const args = processCommandLines().find((l) => l.includes(`remote-debugging-port=${PORT}`))
@@ -95,7 +104,7 @@ test('Helium is launched with anti-throttling flags', async () => {
   }
 })
 
-test('confirm dialog waits for the agent: dismiss', async () => {
+browserTest('confirm dialog waits for the agent: dismiss', async () => {
   const snap = await session.snapshot({})
   const r = await session.click({ ref: refOf(snap.text, 'Hapus') })
   assert.match(r.text, /confirm dialog: "Hapus item ini\?"/)
@@ -108,7 +117,7 @@ test('confirm dialog waits for the agent: dismiss', async () => {
   assert.match(done.text, /batal/)
 })
 
-test('confirm dialog: accept', async () => {
+browserTest('confirm dialog: accept', async () => {
   const r = await session.click({ text: 'Hapus' })
   assert.match(r.text, /confirm dialog/)
   const done = await session.dialog({ action: 'accept' })
@@ -116,20 +125,20 @@ test('confirm dialog: accept', async () => {
   await assert.rejects(session.dialog({ action: 'accept' }), /No dialog/)
 })
 
-test('prompt dialog: agent supplies text', async () => {
+browserTest('prompt dialog: agent supplies text', async () => {
   const r = await session.click({ text: 'Sapa' })
   assert.match(r.text, /prompt dialog: "Siapa nama kamu\?" \(default value: "anon"\)/)
   const done = await session.dialog({ action: 'accept', text: 'Budi' })
   assert.match(done.text, /Halo Budi/)
 })
 
-test('alert is auto-accepted and reported', async () => {
+browserTest('alert is auto-accepted and reported', async () => {
   const r = await session.click({ text: 'Simpan' })
   assert.match(r.text, /alert "Tersimpan!" — auto-accepted/)
   assert.match(r.text, /alert selesai/)
 })
 
-test('hover reveals a menu that can then be clicked', async () => {
+browserTest('hover reveals a menu that can then be clicked', async () => {
   let snap = await session.snapshot({})
   assert.doesNotMatch(snap.text, /Profil saya/)
   const r = await session.hover({ ref: refOf(snap.text, 'Menu akun') })
@@ -138,26 +147,26 @@ test('hover reveals a menu that can then be clicked', async () => {
   assert.match(c.text, /profil dibuka/)
 })
 
-test('drag and drop', async () => {
+browserTest('drag and drop', async () => {
   const snap = await session.snapshot({})
   const r = await session.drag({ fromRef: refOf(snap.text, 'Kartu A'), toRef: refOf(snap.text, 'Kolom Selesai') })
   assert.match(r.text, /kartu dipindah/)
 })
 
-test('upload into a file input (relative path from workDir)', async () => {
+browserTest('upload into a file input (relative path from workDir)', async () => {
   const snap = await session.snapshot({})
   assert.match(snap.text, /File inputs on page: 2/)
   const r = await session.upload({ ref: refOf(snap.text, 'Foto profil'), paths: ['foto.jpg'] })
   assert.match(r.text, /terpilih: foto\.jpg/)
 })
 
-test('upload through a button that opens the file picker', async () => {
+browserTest('upload through a button that opens the file picker', async () => {
   const snap = await session.snapshot({})
   const r = await session.upload({ ref: refOf(snap.text, 'Lampirkan berkas'), paths: ['foto.jpg', join(work, 'cv.pdf')] })
   assert.match(r.text, /lampiran: 2/)
 })
 
-test('agent clicks upload button first, then helium_upload fills the open picker', async () => {
+browserTest('agent clicks upload button first, then helium_upload fills the open picker', async () => {
   const r = await session.click({ text: 'Lampirkan berkas' })
   assert.match(r.text, /file picker/i)
   const u = await session.upload({ paths: ['cv.pdf'] })
@@ -165,7 +174,7 @@ test('agent clicks upload button first, then helium_upload fills the open picker
   assert.match(u.text, /lampiran: 1/)
 })
 
-test('upload outside allowed folders is refused', async () => {
+browserTest('upload outside allowed folders is refused', async () => {
   await assert.rejects(session.upload({ paths: [join(profile, 'rahasia.txt')] }), /not allowed/)
   await assert.rejects(session.upload({ paths: ['../rahasia.txt'] }), /not allowed/)
   // file sistem yang dijamin ada di luar folder yang diizinkan (lintas platform)
@@ -176,7 +185,7 @@ test('upload outside allowed folders is refused', async () => {
   await assert.rejects(session.open({ url: `file://${join(profile, 'rahasia.txt')}` }), /not allowed/)
 })
 
-test('downloads are saved to the download folder and reported', async () => {
+browserTest('downloads are saved to the download folder and reported', async () => {
   const r = await session.click({ text: 'Unduh laporan' })
   const list = await session.downloadsList({ waitSeconds: 10 })
   const file = join(work, 'downloads', 'laporan.csv')
@@ -188,7 +197,7 @@ test('downloads are saved to the download folder and reported', async () => {
   assert.match(again.text, /laporan \(1\)\.csv/)
 })
 
-test('evaluate: expressions and statements', async () => {
+browserTest('evaluate: expressions and statements', async () => {
   const a = await session.evaluate({ code: 'document.title' })
   assert.match(a.text, /"Full Control"/)
   const b = await session.evaluate({ code: 'const cells = [...document.querySelectorAll("td")].map(td => td.innerText)\nreturn cells' })
@@ -196,7 +205,7 @@ test('evaluate: expressions and statements', async () => {
   await assert.rejects(session.evaluate({ code: 'throw new Error("boom")' }), /boom/)
 })
 
-test('evaluate can be disabled; dialogPolicy can auto-dismiss', async () => {
+browserTest('evaluate can be disabled; dialogPolicy can auto-dismiss', async () => {
   const off = new HeliumSession({ allowEvaluate: false })
   assert.ok(!createToolSpecs(off).some((s) => s.name === 'helium_evaluate'))
   await assert.rejects(off.evaluate({ code: '1' }), /disabled/)
@@ -207,7 +216,7 @@ test('evaluate can be disabled; dialogPolicy can auto-dismiss', async () => {
   session.config.dialogPolicy = 'ask'
 })
 
-test('design sites: text outside a small <article> is read; JS-only clickable divs get a ref', async () => {
+browserTest('design sites: text outside a small <article> is read; JS-only clickable divs get a ref', async () => {
   const r = await session.open({ url: `${base}/design`, newTab: true })
   assert.match(r.text, /SUDAH BESOK\. TIDAK ADA YANG SADAR\./)
   assert.match(r.text, /merek fashion/)

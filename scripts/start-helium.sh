@@ -17,7 +17,7 @@ else
     if command -v "$c" >/dev/null 2>&1 || [[ -x "$c" ]]; then BIN="$(command -v "$c" || echo "$c")"; break; fi
   done
 fi
-[[ -n "${BIN:-}" && -x "$BIN" ]] || { echo "Helium tidak ditemukan. Set HELIUM_PATH=/path/ke/helium"; exit 1; }
+[[ -n "${BIN:-}" && -x "$BIN" ]] || { echo "Helium tidak ditemukan. Set HELIUM_BROWSER_PATH=/path/ke/helium (atau HELIUM_PATH lama)"; exit 1; }
 
 if curl -fsS "http://127.0.0.1:$PORT/json/version" >/dev/null 2>&1; then
   echo "Helium sudah berjalan dengan CDP di port $PORT"; exit 0

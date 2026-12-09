@@ -41,6 +41,8 @@
   ],
   "scripts": {
     "test": "node --test --test-concurrency=1 test/*.test.js",
+    "test:unit": "node --test test/unit.test.js",
+    "check": "node --check index.js && node --check mcp-server.js && node --check lib/config.js && node --check lib/locate.js && node --check lib/session.js && node --check lib/snapshot.js && node --check lib/tools.js && node --check scripts/process-helpers.mjs && node --check scripts/readme-shot.mjs && node --check scripts/try.mjs && node --check test/cross-browser.test.js && node --check test/fullcontrol.test.js && node --check test/helpers.js && node --check test/mcp.test.js && node --check test/multi-browser.test.js && node --check test/session.test.js && node --check test/unit.test.js && node --check test/vision.test.js",
     "try": "node scripts/try.mjs",
     "mcp": "node mcp-server.js"
   },
@@ -56,6 +58,11 @@
   },
   "peerDependencies": {
     "@deepseek-ai/dsh-tools": "0.2.1-rc.5 || 0.2.2-rc.1 || 0.2.2-rc.5"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/dsh-tools": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "^4.1.0",

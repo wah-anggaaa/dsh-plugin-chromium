@@ -17,13 +17,22 @@ import { createToolSpecs } from './lib/tools.js'
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'))
 const log = (msg) => process.stderr.write(`[helium-mcp] ${msg}\n`)
+const clipPreview = (value, limit = 1500) => {
+  const text = String(value ?? '')
+  return text.length > limit ? `${text.slice(0, limit)}\n… [truncated; ${text.length - limit} characters omitted]` : text
+}
 
 // ---------- konfigurasi ----------
 
 export function loadConfig(env = process.env) {
   let raw = {}
   if (env.HELIUM_CONFIG) raw = JSON.parse(readFileSync(env.HELIUM_CONFIG, 'utf8'))
-  const bool = (v) => !['0', 'false', 'no', 'off'].includes(String(v).toLowerCase())
+  const bool = (v) => {
+    const value = String(v).trim().toLowerCase()
+    if (['1', 'true', 'yes', 'on'].includes(value)) return true
+    if (['0', 'false', 'no', 'off'].includes(value)) return false
+    throw new Error(`Invalid boolean value: ${v}`)
+  }
   const list = (v, sep) => String(v).split(sep).map((s) => s.trim()).filter(Boolean)
   const map = {
     HELIUM_CDP_URL: ['cdpUrl', String],
@@ -46,9 +55,14 @@ export function loadConfig(env = process.env) {
     HELIUM_ALLOW_EVALUATE: ['allowEvaluate', bool],
     HELIUM_REQUIRE_APPROVAL: ['requireApproval', (v) => list(v, ',')],
     HELIUM_ALLOW_CLOSE_USER_TABS: ['allowCloseUserTabs', bool],
+    HELIUM_ALLOW_REMOTE_CDP: ['allowRemoteCdp', bool],
     HELIUM_KEEP_ACTIVE: ['keepActiveInBackground', bool],
+    HELIUM_ACTION_TIMEOUT_MS: ['actionTimeoutMs', Number],
     HELIUM_VISION: ['vision', bool],
     HELIUM_VISION_MAX_WIDTH: ['visionMaxWidth', Number],
+    HELIUM_VISION_QUALITY: ['visionQuality', Number],
+    HELIUM_VISION_MARKS: ['visionMarks', bool],
+    HELIUM_MOUSE_WAIT_MS: ['mouseWaitMs', Number],
   }
   if (env.HELIUM_APPROVAL_FALLBACK) raw.approvalFallback = env.HELIUM_APPROVAL_FALLBACK
   for (const [name, [key, parse]] of Object.entries(map)) {
@@ -109,10 +123,10 @@ async function askApproval(server, config, name, args) {
     }
     return null
   }
-  const detail = name === 'helium_evaluate' ? String(args.code ?? '') : JSON.stringify(args)
+  const detail = name === 'helium_evaluate' ? clipPreview(args.code) : clipPreview(JSON.stringify(args))
   const res = await server.elicitInput({
     mode: 'form',
-    message: `Helium: agen ingin menjalankan ${name}.\n\n${detail.slice(0, 1500)}\n\nIzinkan?`,
+    message: `Helium: agen ingin menjalankan ${name}.\n\n${detail}\n\nIzinkan?`,
     requestedSchema: {
       type: 'object',
       properties: { approve: { type: 'boolean', title: 'Izinkan sekali ini', default: true } },
@@ -130,6 +144,8 @@ export function createServer(config) {
   const specs = createToolSpecs(session)
   const byName = new Map(specs.map((s) => [s.name, s]))
   const needsApproval = new Set(config.requireApproval ?? [])
+  const requiresApproval = (name, args) => needsApproval.has(name)
+    && (name !== 'helium_tabs' || args?.action === 'close')
 
   const server = new Server(
     { name: 'helium-browser', version: pkg.version },
@@ -164,7 +180,7 @@ export function createServer(config) {
     const errors = validateArgs(spec.parameters, args)
     if (errors.length) return { isError: true, content: [{ type: 'text', text: `Invalid arguments: ${errors.join('; ')}` }] }
     try {
-      if (needsApproval.has(spec.name)) {
+      if (requiresApproval(spec.name, args)) {
         const denied = await askApproval(server, config, spec.name, args)
         if (denied) return { isError: true, content: [{ type: 'text', text: denied }] }
       }
@@ -197,7 +213,8 @@ if (isMain) {
       + '     HELIUM_AUTO_LAUNCH, HELIUM_AUTO_SNAPSHOT, HELIUM_MAX_TEXT_CHARS, HELIUM_CONFIG=/path/config.json,\n'
       + '     HELIUM_WORK_DIR, HELIUM_UPLOAD_DIRS, HELIUM_DOWNLOAD_DIR, HELIUM_DIALOG_POLICY (ask|accept|dismiss),\n'
       + '     HELIUM_ALLOW_EVALUATE, HELIUM_REQUIRE_APPROVAL, HELIUM_APPROVAL_FALLBACK (client|deny),\n'
-      + '     HELIUM_ALLOW_CLOSE_USER_TABS, HELIUM_KEEP_ACTIVE, HELIUM_VISION, HELIUM_VISION_MAX_WIDTH\n')
+      + '     HELIUM_ALLOW_CLOSE_USER_TABS, HELIUM_ALLOW_REMOTE_CDP, HELIUM_KEEP_ACTIVE, HELIUM_ACTION_TIMEOUT_MS,\n'
+      + '     HELIUM_VISION, HELIUM_VISION_MAX_WIDTH, HELIUM_VISION_QUALITY, HELIUM_VISION_MARKS, HELIUM_MOUSE_WAIT_MS\n')
     process.exit(0)
   }
   const config = loadConfig()

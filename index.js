@@ -11,9 +11,13 @@ export const inject = ['tools']
 
 /** Teks persetujuan yang ditampilkan ke pengguna (bahasa Inggris wajib, Indonesia tambahan). */
 export function approvalPrompt(toolName, args = {}) {
-  const detail = toolName === 'helium_evaluate' ? String(args.code ?? '').slice(0, 400)
-    : toolName === 'helium_upload' ? (args.paths ?? []).join(', ')
-      : JSON.stringify(args).slice(0, 400)
+  const clip = (value, limit = 400) => {
+    const text = String(value ?? '')
+    return text.length > limit ? `${text.slice(0, limit)}\n… [truncated; ${text.length - limit} characters omitted]` : text
+  }
+  const detail = toolName === 'helium_evaluate' ? clip(args.code)
+    : toolName === 'helium_upload' ? clip(Array.isArray(args.paths) ? args.paths.join(', ') : args.paths)
+      : clip(JSON.stringify(args))
   return {
     reason: `Browser tool "${toolName}" requires approval: ${detail}`,
     displayReason: {
@@ -87,7 +91,8 @@ export function apply(ctx, config) {
   const needsApproval = new Set(session.config.requireApproval)
   if (needsApproval.size) {
     ctx.on('tools/pre-execute', (exec, next) => {
-      if (!needsApproval.has(exec.name)) return next()
+      const tabsClose = exec.name === 'helium_tabs' && exec.arguments?.action === 'close'
+      if (!needsApproval.has(exec.name) || (exec.name === 'helium_tabs' && !tabsClose)) return next()
       return { kind: 'ask', ...approvalPrompt(exec.name, exec.arguments) }
     })
   }

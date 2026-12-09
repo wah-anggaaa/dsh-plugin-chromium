@@ -16,7 +16,7 @@ import { chromium } from 'playwright-core'
 import { BrowserSession } from '../lib/session.js'
 import { createToolSpecs } from '../lib/tools.js'
 import { BROWSER_TYPES, browserCandidates } from '../lib/locate.js'
-import { killBrowserOnPort, testInstalledBrowsers } from './helpers.js'
+import { browserExecutableAvailable, freePort, killBrowserOnPort, killBrowserProcess, testInstalledBrowsers } from './helpers.js'
 
 const PAGE = `<!doctype html><title>Cross Browser</title><main>
 <h1>Uji lintas browser</h1>
@@ -50,11 +50,12 @@ const refOf = (text, label) => {
 
 /** Browser Chromium yang benar-benar terpasang di mesin ini. */
 function installedBrowsers() {
-  return BROWSER_TYPES.filter((type) => browserCandidates(type).some((p) => existsSync(p)))
+  return BROWSER_TYPES.filter((type) => browserCandidates(type).some((p) => browserExecutableAvailable(p)))
 }
 
 let http, base
 const started = []
+const startedPids = []
 
 before(async () => {
   http = createServer((req, res) => {
@@ -72,7 +73,8 @@ before(async () => {
 })
 
 after(async () => {
-  for (const p of started) killBrowserOnPort(p)
+  for (const pid of startedPids) killBrowserProcess(pid)
+  if (!startedPids.length) for (const p of started) killBrowserOnPort(p)
   http?.close()
   await new Promise((r) => setTimeout(r, 300))
 })
@@ -87,7 +89,7 @@ for (const type of BROWSER_TYPES) {
       t.skip(`${type} tidak terpasang di mesin ini`)
       return
     }
-    const port = 9390 + BROWSER_TYPES.indexOf(type)
+    const port = await freePort()
     const cdp = `http://127.0.0.1:${port}`
     started.push(port)
     const profile = mkdtempSync(join(tmpdir(), `helium-cross-${type}-`))
@@ -199,7 +201,12 @@ for (const type of BROWSER_TYPES) {
       assert.match(popped.text, /opened new tab/, `${type}: tab target=_blank tidak diikuti`)
     } finally {
       await session.close()
-      killBrowserOnPort(port)
+      if (session.launchedPid) {
+        startedPids.push(session.launchedPid)
+        killBrowserProcess(session.launchedPid)
+      } else {
+        killBrowserOnPort(port)
+      }
       try { rmSync(profile, { recursive: true, force: true, maxRetries: 3 }) } catch {}
     }
   })

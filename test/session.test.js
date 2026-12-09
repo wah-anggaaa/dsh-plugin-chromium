@@ -1,6 +1,6 @@
 // Tes end-to-end memakai Chromium sebagai pengganti Helium (Helium juga Chromium,
 // protokolnya sama). Set HELIUM_TEST_BIN untuk menunjuk ke Helium/Chromium asli.
-import { after, before, test } from 'node:test'
+import { after, before, test as nodeTest } from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { existsSync, mkdtempSync, rmSync } from 'node:fs'
@@ -10,11 +10,18 @@ import { execSync } from 'node:child_process'
 import { chromium } from 'playwright-core'
 import { HeliumSession } from '../lib/session.js'
 import { probeCdp } from '../lib/locate.js'
-import { killBrowserOnPort } from './helpers.js'
+import { browserExecutableAvailable, freePort, killBrowserOnPort, killBrowserProcess } from './helpers.js'
 
 const BIN = process.env.HELIUM_TEST_BIN || chromium.executablePath()
-const PORT = 9333
-const CDP = `http://127.0.0.1:${PORT}`
+const browserTest = (name, fn) => nodeTest(name, async (t) => {
+  if (!browserExecutableAvailable(BIN)) {
+    t.skip('Chromium executable is not installed; set HELIUM_TEST_BIN to run browser tests')
+    return
+  }
+  return fn(t)
+})
+let PORT
+let CDP
 
 const FRAME_HTML = `<!doctype html><title>frame</title><button onclick="this.textContent='frame ok'">Frame Button</button>`
 const PAGE_HTML = (framePort) => `<!doctype html><html><head><title>Toko Uji</title></head><body>
@@ -61,6 +68,8 @@ before(async () => {
   })
   base = `http://127.0.0.1:${port}`
   profile = mkdtempSync(join(tmpdir(), 'helium-test-'))
+  PORT = await freePort()
+  CDP = `http://127.0.0.1:${PORT}`
   session = new HeliumSession({
     cdpUrl: CDP,
     heliumPath: BIN,
@@ -73,7 +82,8 @@ before(async () => {
 
 after(async () => {
   await session?.close()
-  try { killBrowserOnPort(PORT) } catch {}
+  killBrowserProcess(session?.launchedPid)
+  if (!session?.launchedPid) try { killBrowserOnPort(PORT) } catch {}
   for (const s of servers) s.close()
   await new Promise((r) => setTimeout(r, 500))
   try { if (profile && existsSync(profile)) rmSync(profile, { recursive: true, force: true, maxRetries: 3 }) } catch {}
@@ -85,7 +95,7 @@ const refOf = (text, label) => {
   return Number(line.match(/^\[(\d+)\]/)[1])
 }
 
-test('auto-launch browser and open a page', async () => {
+browserTest('auto-launch browser and open a page', async () => {
   const r = await session.open({ url: base })
   assert.match(r.text, /Toko Uji/)
   assert.match(r.text, /input:text "Cari produk"/)
@@ -93,13 +103,13 @@ test('auto-launch browser and open a page', async () => {
   assert.ok(await probeCdp(CDP), 'CDP should be reachable')
 })
 
-test('passwords are masked', async () => {
+browserTest('passwords are masked', async () => {
   const r = await session.snapshot({})
   assert.match(r.text, /input:password "Kata sandi" value="••••"/)
   assert.doesNotMatch(r.text, /rahasia123/)
 })
 
-test('type + submit', async () => {
+browserTest('type + submit', async () => {
   const s = await session.snapshot({ includeText: false })
   const r = await session.type({ ref: refOf(s.text, '"Cari produk"'), text: 'keyboard mekanikal', submit: true })
   const read = await session.read({})
@@ -107,21 +117,21 @@ test('type + submit', async () => {
   assert.match(r.text, /Typed into/)
 })
 
-test('select option by label', async () => {
+browserTest('select option by label', async () => {
   const s = await session.snapshot({ includeText: false })
   await session.type({ ref: refOf(s.text, 'select "Kota"'), text: 'Blitar' })
   const s2 = await session.snapshot({ includeText: false })
   assert.match(s2.text, /select "Kota" value="Blitar"/)
 })
 
-test('click inside open shadow DOM', async () => {
+browserTest('click inside open shadow DOM', async () => {
   const s = await session.snapshot({ includeText: false })
   await session.click({ ref: refOf(s.text, '"Shadow Button"') })
   const s2 = await session.snapshot({ includeText: false })
   assert.match(s2.text, /"shadow ok"/)
 })
 
-test('click inside a cross-origin iframe', async () => {
+browserTest('click inside a cross-origin iframe', async () => {
   const s = await session.snapshot({ includeText: false })
   assert.match(s.text, /--- iframe http:\/\/127\.0\.0\.1:\d+\/frame/)
   await session.click({ ref: refOf(s.text, '"Frame Button"') })
@@ -129,7 +139,7 @@ test('click inside a cross-origin iframe', async () => {
   assert.match(s2.text, /"frame ok"/)
 })
 
-test('offscreen elements are flagged and clickable; scroll works', async () => {
+browserTest('offscreen elements are flagged and clickable; scroll works', async () => {
   const s = await session.snapshot({ includeText: false })
   assert.match(s.text, /"Tombol paling bawah" \(offscreen\)/)
   const r = await session.scroll({ direction: 'bottom' })
@@ -138,13 +148,13 @@ test('offscreen elements are flagged and clickable; scroll works', async () => {
   await session.scroll({ direction: 'top' })
 })
 
-test('wait for text', async () => {
+browserTest('wait for text', async () => {
   await session.click({ text: 'Muat lambat' })
   const r = await session.wait({ text: 'Selesai dimuat', seconds: 5 })
   assert.match(r.text, /now visible/)
 })
 
-test('target=_blank link switches control to the new tab', async () => {
+browserTest('target=_blank link switches control to the new tab', async () => {
   const s = await session.snapshot({ includeText: false })
   const r = await session.click({ ref: refOf(s.text, '"Buka detail"') })
   assert.match(r.text, /opened new tab/)
@@ -153,7 +163,7 @@ test('target=_blank link switches control to the new tab', async () => {
   assert.match(tabs.text, /\[active, agent\] Detail Produk/)
 })
 
-test('user tabs are protected from closing', async () => {
+browserTest('user tabs are protected from closing', async () => {
   // simulasikan tab milik pengguna: dibuka langsung lewat CDP, bukan oleh agen
   const raw = await chromium.connectOverCDP(CDP)
   const userPage = await raw.contexts()[0].newPage()
@@ -169,12 +179,12 @@ test('user tabs are protected from closing', async () => {
   await raw.close()
 })
 
-test('blocked domains and bad schemes are refused', async () => {
+browserTest('blocked domains and bad schemes are refused', async () => {
   await assert.rejects(session.open({ url: 'https://login.bank.example/' }), /blocked/)
   await assert.rejects(session.open({ url: 'javascript:alert(1)' }), /Unsupported URL scheme/)
 })
 
-test('history back + screenshot', async () => {
+browserTest('history back + screenshot', async () => {
   await session.open({ url: base, newTab: true })
   await session.open({ url: `${base}/detail` })
   const back = await session.history({ action: 'back' })
@@ -183,11 +193,11 @@ test('history back + screenshot', async () => {
   assert.ok(existsSync(shot.path))
 })
 
-test('stale refs give a helpful error', async () => {
+browserTest('stale refs give a helpful error', async () => {
   await assert.rejects(session.click({ ref: 9999 }), /helium_snapshot/)
 })
 
-test('closing the session leaves the browser running', async () => {
+browserTest('closing the session leaves the browser running', async () => {
   await session.close()
   assert.ok(await probeCdp(CDP), 'browser must survive plugin unload')
   const r = await session.snapshot({}) // tersambung ulang otomatis
