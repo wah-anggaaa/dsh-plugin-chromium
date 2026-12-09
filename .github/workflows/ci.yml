@@ -62,3 +62,5 @@ jobs:
             tail -n 250 test-output.log
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+          tail=$(tail -n 30 test-output.log | tr '\n' ' ' | sed 's/%/%25/g; s/\r/%0D/g')
+          echo "::error file=test-output.log,line=1,title=Test failure::$tail"
