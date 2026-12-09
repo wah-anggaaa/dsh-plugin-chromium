@@ -13,11 +13,11 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
 import { BrowserSession } from '../lib/session.js'
 import { drawOverlay, removeOverlay } from '../lib/snapshot.js'
-import { killBrowserOnPort } from '../test/helpers.js'
+import { freePort, killBrowserOnPort, killBrowserProcess } from './process-helpers.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const docs = join(root, 'docs')
-const PORT = 9477 // port khusus skrip ini, tidak dipakai test/
+const PORT = await freePort()
 
 // halaman demo disajikan lewat HTTP lokal: "open" hanya menerima http(s), bukan file://
 // (folder yang diizinkan untuk file lokal sengaja dibatasi demi keamanan).
@@ -70,7 +70,8 @@ try {
 } finally {
   await session.close().catch(() => {})
   server.close()
-  killBrowserOnPort(PORT)
+  killBrowserProcess(session.launchedPid)
+  if (!session.launchedPid) killBrowserOnPort(PORT)
   await new Promise((r) => setTimeout(r, 400))
   try { rmSync(profile, { recursive: true, force: true, maxRetries: 3 }) } catch { /* Windows kadang mengunci */ }
 }

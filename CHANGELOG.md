@@ -36,13 +36,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `allowRemoteCdp` default `false` (tolak non-loopback CDP)
 - `blockedDomains` untuk larang situs sensitif
 - `extraUploadDirs` batasi folder upload
-- `requireApproval` default `[helium_evaluate]` (minta izin sebelum jalankan JS)
+- `requireApproval` default `[helium_evaluate, helium_upload, helium_dialog, helium_tabs]` (tabs meminta izin khusus saat `action=close`)
 
 ## [Unreleased]
 
 ### Added
 - **Rilis otomatis** (`.github/workflows/release.yml`): push tag `v*` → tes → `npm stage publish --access public` → GitHub Release, mendukung trusted publishing (OIDC) atau secret `NPM_TOKEN`
 - `npm test` kini bisa melewati tes browser-terpasang lewat `DSH_TEST_INSTALLED_BROWSERS=0` (dipakai CI)
+
+### Fixed
+- Enforced `blockedDomains` for browser navigations, redirects, popups, and trailing-dot hostnames
+- Prevented `extraArgs` from overriding CDP bind address, port, or browser profile flags
+- Invalidated stale visual coordinates after navigation, scrolling, full-page screenshots, and document mutations
+- Preserved agent-tab ownership across CDP reconnects using a page marker
+- Made download failures observable and guarded download filenames
+- Made MCP boolean environment parsing strict and exposed the remaining visual/action timeout options
+- Added PID/process-group cleanup for browser processes launched by tests and documentation scripts
+
+### Security
+- `helium_upload`, `helium_dialog`, and `helium_tabs` close actions now require approval by default alongside `helium_evaluate`
+- Approval previews explicitly mark omitted code or argument content
+
+### Changed
+- Removed the duplicate `pnpm-lock.yaml`; npm is the package manager used by CI and release workflows
+- Added cross-platform browser candidate lookup tests, DSH attachment/lifecycle unit tests, and MCP approval-preview tests
 
 ### Planned
 - Firefox/Safari support via Marionette/WebKit protocols

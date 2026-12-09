@@ -43,4 +43,4 @@ npm test
 - [ ] Saya memperbarui `CHANGELOG.md` di bagian `[Unreleased]`
 - [ ] Saya memperbarui README bila perilaku/konfigurasi berubah
 - [ ] Tidak ada data sensitif (cookie, token, isi profil, `.env`) di diff
-- [ ] Perubahan keamanan tetap aman: `allowRemoteCdp: false`, batas folder upload, `requireApproval` untuk `helium_evaluate`
+- [ ] Perubahan keamanan tetap aman: `allowRemoteCdp: false`, batas folder upload, `requireApproval` untuk evaluate/upload/dialog dan close tab

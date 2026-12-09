@@ -7,7 +7,7 @@
 // Set HELIUM_TEST_BIN untuk menunjuk executable browser uji tertentu.
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { chmodSync, existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { execSync } from 'node:child_process'
@@ -18,22 +18,29 @@ import {
   BROWSER_TYPES, browserCandidates, defaultUserDataDir,
   findBrowser, findHelium, isLoopback, launchBrowser, launchHelium, probeCdp,
 } from '../lib/locate.js'
-import { killBrowserOnPort, TEST_PORTS, testInstalledBrowsers } from './helpers.js'
+import { browserExecutableAvailable, freePort, killBrowserOnPort, killBrowserProcess, testInstalledBrowsers } from './helpers.js'
 
 const BIN = process.env.HELIUM_TEST_BIN || chromium.executablePath()
-const PORT = TEST_PORTS.multiBrowser
-const CDP = `http://127.0.0.1:${PORT}`
+let PORT
+let CDP
 
 let profile
+let explicitBin
+const launchedPids = []
 
 before(async () => {
   profile = mkdtempSync(join(tmpdir(), 'helium-multi-browser-'))
+  explicitBin = join(profile, process.platform === 'win32' ? 'browser.exe' : 'browser')
+  writeFileSync(explicitBin, process.platform === 'win32' ? '' : '#!/bin/sh\n')
+  if (process.platform !== 'win32') chmodSync(explicitBin, 0o755)
+  PORT = await freePort()
+  CDP = `http://127.0.0.1:${PORT}`
 })
 
 after(async () => {
-  // hanya matikan browser yang memakai port tes ini (jangan sentuh browser milik pengguna)
-  killBrowserOnPort(PORT)
-  for (const p of TEST_PORTS.installedBrowsers) killBrowserOnPort(p)
+  // hanya matikan browser yang diluncurkan test, jangan sentuh browser milik pengguna
+  for (const pid of launchedPids) killBrowserProcess(pid)
+  if (!launchedPids.length) killBrowserOnPort(PORT)
   try { if (profile && existsSync(profile)) rmSync(profile, { recursive: true, force: true, maxRetries: 3 }) } catch {}
 })
 
@@ -121,8 +128,8 @@ test('browserCandidates differs between browser types', () => {
 })
 
 test('findBrowser uses the explicit path when given', () => {
-  assert.strictEqual(findBrowser(BIN, 'helium'), BIN)
-  assert.strictEqual(findBrowser(BIN, 'chrome'), BIN)
+  assert.strictEqual(findBrowser(explicitBin, 'helium'), explicitBin)
+  assert.strictEqual(findBrowser(explicitBin, 'chrome'), explicitBin)
 })
 
 test('findBrowser reports a missing explicit path clearly', () => {
@@ -130,7 +137,7 @@ test('findBrowser reports a missing explicit path clearly', () => {
 })
 
 test('findHelium (legacy alias) still works', () => {
-  assert.strictEqual(findHelium(BIN), BIN)
+  assert.strictEqual(findHelium(explicitBin), explicitBin)
 })
 
 test('isLoopback accepts localhost endpoints and rejects remote ones', () => {
@@ -147,13 +154,13 @@ test('every installed Chromium browser can be auto-launched and driven', async (
     t.skip('DSH_TEST_INSTALLED_BROWSERS=0 — browser terpasang tidak diuji di sini')
     return
   }
-  const installed = BROWSER_TYPES.filter((type) => browserCandidates(type).some((p) => existsSync(p)))
+  const installed = BROWSER_TYPES.filter((type) => browserCandidates(type).some((p) => browserExecutableAvailable(p)))
   if (!installed.length) {
     t.skip('tidak ada browser Chromium nyata yang terpasang (pakai HELIUM_TEST_BIN untuk menguji manual)')
     return
   }
   for (const type of installed) {
-    const port = TEST_PORTS.installedBrowsers[BROWSER_TYPES.indexOf(type)]
+    const port = await freePort()
     const cdp = `http://127.0.0.1:${port}`
     const dir = mkdtempSync(join(tmpdir(), `helium-e2e-${type}-`))
     const s = new BrowserSession({
@@ -169,7 +176,12 @@ test('every installed Chromium browser can be auto-launched and driven', async (
       assert.ok(await probeCdp(cdp), `CDP ${type} harus hidup`)
     } finally {
       await s.close()
-      killBrowserOnPort(port)
+      if (s.launchedPid) {
+        launchedPids.push(s.launchedPid)
+        killBrowserProcess(s.launchedPid)
+      } else {
+        killBrowserOnPort(port)
+      }
       try { rmSync(dir, { recursive: true, force: true, maxRetries: 3 }) } catch {}
     }
   }
@@ -177,7 +189,11 @@ test('every installed Chromium browser can be auto-launched and driven', async (
 
 // ---------- e2e: Chromium bawaan playwright-core sebagai fallback ----------
 
-test('auto-launch Chromium via BrowserSession (browserType helium, explicit path)', async () => {
+test('auto-launch Chromium via BrowserSession (browserType helium, explicit path)', async (t) => {
+  if (!browserExecutableAvailable(BIN)) {
+    t.skip('Chromium executable is not installed; set HELIUM_TEST_BIN to run browser tests')
+    return
+  }
   const s = new BrowserSession({
     browserType: 'helium',
     browserPath: BIN,
@@ -197,14 +213,25 @@ test('auto-launch Chromium via BrowserSession (browserType helium, explicit path
   }
 })
 
-test('launchBrowser and launchHelium legacy aliases both work', async () => {
+test('launchBrowser and launchHelium legacy aliases both work', async (t) => {
+  if (!browserExecutableAvailable(BIN)) {
+    t.skip('Chromium executable is not installed; set HELIUM_TEST_BIN to run browser tests')
+    return
+  }
   const info = await launchBrowser({
     executable: BIN, cdpUrl: CDP, userDataDir: profile,
     browserType: 'helium',
     extraArgs: ['--headless=new', '--no-sandbox', '--window-size=1280,800'],
+    onSpawn: (child) => launchedPids.push(child.pid),
   })
   assert.ok(info && typeof info === 'object', 'launchBrowser harus mengembalikan info CDP')
-  await launchHelium({ executable: BIN, cdpUrl: CDP, userDataDir: profile, extraArgs: ['--headless=new', '--no-sandbox'] })
+  await launchHelium({
+    executable: BIN,
+    cdpUrl: CDP,
+    userDataDir: profile,
+    extraArgs: ['--headless=new', '--no-sandbox'],
+    onSpawn: (child) => launchedPids.push(child.pid),
+  })
   assert.ok(await probeCdp(CDP), 'launchHelium legacy harus menyalakan CDP')
 })
 

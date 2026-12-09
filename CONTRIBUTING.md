@@ -31,7 +31,7 @@ Terima kasih sudah tertarik berkontribusi! Dokumentasi ini menjelaskan cara berk
 ## Standar Kode
 
 - **ES Modules** (`type: "module"` di package.json)
-- **ESLint** + **Prettier** (konfigurasi ada di `.eslintrc.json` / `.prettierrc` jika ada)
+- **JavaScript syntax check**: jalankan `npm run check` sebelum mengirim perubahan.
 - **Node.js ≥ 22.19** (sesuai `engines` di package.json)
 - **Test coverage** minimal untuk fitur baru (lihat folder `test/`)
 
@@ -41,7 +41,11 @@ Terima kasih sudah tertarik berkontribusi! Dokumentasi ini menjelaskan cara berk
 # Install dependensi
 npm install
 
-# Jalankan semua tes (sequential untuk menghindari konflik port)
+# Cek syntax seluruh entry point dan test unit
+npm run check
+npm run test:unit
+
+# Jalankan semua tes (sequential; tes browser di-skip bila executable tidak ada)
 npm test
 
 # Atau jalankan file tes tertentu

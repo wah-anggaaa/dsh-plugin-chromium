@@ -41,6 +41,9 @@ jobs:
         # --with-deps memasang library sistem yang dibutuhkan Chromium headless di Ubuntu.
         run: npx --no-install playwright-core install --with-deps chromium
 
+      - name: Check JavaScript syntax
+        run: npm run check
+
       - name: Run tests
         # Image runner punya Edge preinstall, tapi CDP-nya tidak selalu hidup di container,
         # jadi tes "browser terpasang di mesin" hanya dijalankan lokal (lihat test/helpers.js).

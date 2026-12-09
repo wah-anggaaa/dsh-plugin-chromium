@@ -1,5 +1,5 @@
 // Tes mode visual: screenshot diperkecil + kotak [ref], helium_mouse di koordinat gambar, lampiran gambar DSH.
-import { after, before, test } from 'node:test'
+import { after, before, test as nodeTest } from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { existsSync, mkdtempSync, rmSync } from 'node:fs'
@@ -9,11 +9,18 @@ import { execSync } from 'node:child_process'
 import { chromium } from 'playwright-core'
 import { HeliumSession } from '../lib/session.js'
 import { createToolSpecs } from '../lib/tools.js'
-import { killBrowserOnPort } from './helpers.js'
+import { browserExecutableAvailable, freePort, killBrowserOnPort, killBrowserProcess } from './helpers.js'
 import { attachImage } from '../index.js'
 
 const BIN = process.env.HELIUM_TEST_BIN || chromium.executablePath()
-const PORT = 9366
+const browserTest = (name, fn) => nodeTest(name, async (t) => {
+  if (!browserExecutableAvailable(BIN)) {
+    t.skip('Chromium executable is not installed; set HELIUM_TEST_BIN to run browser tests')
+    return
+  }
+  return fn(t)
+})
+let PORT
 
 // canvas 800×500 di posisi (100,150) CSS px; mencatat semua input mouse/keyboard
 const PAGE = `<!doctype html><title>Kanvas</title><style>body{margin:0;background:#111}canvas{position:absolute;left:100px;top:150px;background:#223}</style>
@@ -48,6 +55,7 @@ before(async () => {
   await new Promise((r) => http.listen(0, '127.0.0.1', r))
   base = `http://127.0.0.1:${http.address().port}`
   profile = mkdtempSync(join(tmpdir(), 'helium-vision-'))
+  PORT = await freePort()
   session = new HeliumSession({
     cdpUrl: `http://127.0.0.1:${PORT}`,
     heliumPath: BIN,
@@ -62,7 +70,8 @@ before(async () => {
 
 after(async () => {
   await session?.close()
-  try { killBrowserOnPort(PORT) } catch {}
+  killBrowserProcess(session?.launchedPid)
+  if (!session?.launchedPid) try { killBrowserOnPort(PORT) } catch {}
   http?.close()
   await new Promise((r) => setTimeout(r, 500))
   try { rmSync(profile, { recursive: true, force: true, maxRetries: 3 }) } catch {}
@@ -77,17 +86,17 @@ const near = (actual, expected, label) => {
   assert.ok(Math.abs(ax - expected[0]) <= 2 && Math.abs(ay - expected[1]) <= 2, `${label}: got ${actual}, expected ≈${expected}`)
 }
 
-test('vision tools are registered only in vision mode', () => {
+nodeTest('vision tools are registered only in vision mode', () => {
   assert.ok(createToolSpecs(session).some((s) => s.name === 'helium_mouse'))
   assert.ok(!createToolSpecs(new HeliumSession({})).some((s) => s.name === 'helium_mouse'))
 })
 
-test('helium_mouse requires a screenshot first', async () => {
+browserTest('helium_mouse requires a screenshot first', async () => {
   await session.open({ url: base })
   await assert.rejects(session.mouse({ action: 'click', x: 10, y: 10 }), /helium_screenshot of this tab first/)
 })
 
-test('screenshot is scaled to visionMaxWidth, has [ref] boxes, overlay is removed', async () => {
+browserTest('screenshot is scaled to visionMaxWidth, has [ref] boxes, overlay is removed', async () => {
   const r = await session.screenshot({})
   assert.equal(r.image.mediaType, 'image/jpeg')
   assert.equal(r.image.width, 800)
@@ -101,7 +110,18 @@ test('screenshot is scaled to visionMaxWidth, has [ref] boxes, overlay is remove
   assert.equal(g.image.marked, 0)
 })
 
-test('click at image coordinates lands on the right canvas pixel', async () => {
+browserTest('stale visual coordinates are rejected after layout changes and full-page capture', async () => {
+  await session.screenshot({})
+  await session.active.evaluate(() => { document.body.style.paddingTop = '12px' })
+  await assert.rejects(
+    session.mouse({ action: 'click', ...onCanvas(400, 250) }),
+    /page changed after the latest screenshot/,
+  )
+  await session.screenshot({ fullPage: true })
+  await assert.rejects(session.mouse({ action: 'click', x: 10, y: 10 }), /helium_screenshot of this tab first/)
+})
+
+browserTest('click at image coordinates lands on the right canvas pixel', async () => {
   const p = onCanvas(400, 250)
   const r = await session.mouse({ action: 'click', ...p })
   assert.match(r.text, new RegExp(`click at \\(${p.x},${p.y}\\)`))
@@ -109,7 +129,7 @@ test('click at image coordinates lands on the right canvas pixel', async () => {
   near((await logText()).match(/click (\S+)/)[1], [400, 250], 'click')
 })
 
-test('right click, double click, drag and scroll', async () => {
+browserTest('right click, double click, drag and scroll', async () => {
   await session.mouse({ action: 'right_click', ...onCanvas(100, 50) })
   near((await logText()).match(/right (\S+)/)[1], [100, 50], 'right')
   await session.mouse({ action: 'double_click', ...onCanvas(500, 350) })
@@ -123,7 +143,7 @@ test('right click, double click, drag and scroll', async () => {
   assert.ok(Math.abs(wheel - 300 * session.view.scale) <= 2, `wheel ${wheel}`)
 })
 
-test('type without ref goes to the focused canvas; press returns a screenshot in visual mode', async () => {
+browserTest('type without ref goes to the focused canvas; press returns a screenshot in visual mode', async () => {
   await session.mouse({ action: 'click', ...onCanvas(400, 250) })
   const t = await session.type({ text: 'hai' })
   assert.match(t.text, /focused element/)
@@ -133,12 +153,12 @@ test('type without ref goes to the focused canvas; press returns a screenshot in
   assert.ok(p.image)
 })
 
-test('out-of-bounds coordinates are rejected', async () => {
+browserTest('out-of-bounds coordinates are rejected', async () => {
   await session.screenshot({})
   await assert.rejects(session.mouse({ action: 'click', x: 900, y: 10 }), /outside the 800×/)
 })
 
-test('DSH: screenshot is stored as an attachment and coordinates follow DSH downscaling', async () => {
+browserTest('DSH: screenshot is stored as an attachment and coordinates follow DSH downscaling', async () => {
   const value = await session.screenshot({})
   const half = { w: Math.round(value.image.width / 2), h: Math.round(value.image.height / 2) }
   const saved = []
@@ -165,7 +185,7 @@ test('DSH: screenshot is stored as an attachment and coordinates follow DSH down
   assert.match(out2.text, /cannot read images/)
 })
 
-test('screenshot pixels are correct after downscaling (no duplicated/garbled image)', async () => {
+browserTest('screenshot pixels are correct after downscaling (no duplicated/garbled image)', async () => {
   await session.open({ url: `${base}/halves`, newTab: true })
   const r = await session.screenshot({ marks: false })
   assert.equal(r.image.width, 800)
