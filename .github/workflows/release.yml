@@ -81,9 +81,32 @@ jobs:
 
       - name: Publish paket ke npm (NPM_TOKEN)
         if: github.ref_type == 'tag' && env.DRY_RUN != 'true' && env.NPM_TOKEN != ''
-        run: npm publish --access public --provenance
+        run: |
+          set -euo pipefail
+          {
+            echo '$ npm whoami --registry=https://registry.npmjs.org'
+            npm whoami --registry=https://registry.npmjs.org
+            echo '$ npm publish --access public --provenance'
+            npm publish --access public --provenance
+          } 2>&1 | tee npm-publish.log
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: Ringkasan kegagalan npm
+        if: failure()
+        run: |
+          if [ -f npm-publish.log ]; then
+            {
+              echo '### npm publish output'
+              echo '```text'
+              tail -n 120 npm-publish.log
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            tail=$(tail -n 30 npm-publish.log | tr '\n' ' ' | sed 's/%/%25/g; s/\r/%0D/g')
+            echo "::error file=npm-publish.log,line=1,title=npm publish failure::$tail"
+          else
+            echo '::error title=Release failure::npm publish did not produce a log file.'
+          fi
 
       - name: Ringkasan release
         if: github.ref_type == 'tag' && env.DRY_RUN != 'true'
