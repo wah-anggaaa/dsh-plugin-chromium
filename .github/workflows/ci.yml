@@ -49,4 +49,16 @@ jobs:
         # jadi tes "browser terpasang di mesin" hanya dijalankan lokal (lihat test/helpers.js).
         env:
           DSH_TEST_INSTALLED_BROWSERS: '0'
-        run: npm test
+        run: |
+          set -o pipefail
+          npm test 2>&1 | tee test-output.log
+
+      - name: Summarize failed tests
+        if: failure()
+        run: |
+          {
+            echo '### Test output (tail)'
+            echo '```text'
+            tail -n 250 test-output.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
