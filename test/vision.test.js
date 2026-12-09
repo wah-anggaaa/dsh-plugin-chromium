@@ -122,6 +122,7 @@ browserTest('stale visual coordinates are rejected after layout changes and full
 })
 
 browserTest('click at image coordinates lands on the right canvas pixel', async () => {
+  await session.screenshot({})
   const p = onCanvas(400, 250)
   const r = await session.mouse({ action: 'click', ...p })
   assert.match(r.text, new RegExp(`click at \\(${p.x},${p.y}\\)`))
@@ -130,6 +131,7 @@ browserTest('click at image coordinates lands on the right canvas pixel', async 
 })
 
 browserTest('right click, double click, drag and scroll', async () => {
+  await session.screenshot({})
   await session.mouse({ action: 'right_click', ...onCanvas(100, 50) })
   near((await logText()).match(/right (\S+)/)[1], [100, 50], 'right')
   await session.mouse({ action: 'double_click', ...onCanvas(500, 350) })
@@ -144,6 +146,7 @@ browserTest('right click, double click, drag and scroll', async () => {
 })
 
 browserTest('type without ref goes to the focused canvas; press returns a screenshot in visual mode', async () => {
+  await session.screenshot({})
   await session.mouse({ action: 'click', ...onCanvas(400, 250) })
   const t = await session.type({ text: 'hai' })
   assert.match(t.text, /focused element/)
