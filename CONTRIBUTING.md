@@ -107,5 +107,5 @@ Uji alur tanpa menyentuh npm: **Actions → Release → Run workflow** dengan `d
 
 ## Pertanyaan?
 
-Buka [Discussion](https://github.com/wahanggaaa-code/dsh-plugin-chromium/discussions) atau buka issue.
-Untuk celah keamanan, pakai [pelaporan privat](https://github.com/wahanggaaa-code/dsh-plugin-chromium/security/advisories/new) — jangan issue publik.
+Buka [Discussion](https://github.com/wah-anggaaa/dsh-plugin-chromium/discussions) atau buka issue.
+Untuk celah keamanan, pakai [pelaporan privat](https://github.com/wah-anggaaa/dsh-plugin-chromium/security/advisories/new) — jangan issue publik.

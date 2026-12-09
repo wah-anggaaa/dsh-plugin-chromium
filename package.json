@@ -73,11 +73,11 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/wahanggaaa-code/dsh-plugin-chromium.git"
+    "url": "git+https://github.com/wah-anggaaa/dsh-plugin-chromium.git"
   },
   "bugs": {
-    "url": "https://github.com/wahanggaaa-code/dsh-plugin-chromium/issues"
+    "url": "https://github.com/wah-anggaaa/dsh-plugin-chromium/issues"
   },
-  "homepage": "https://github.com/wahanggaaa-code/dsh-plugin-chromium#readme",
+  "homepage": "https://github.com/wah-anggaaa/dsh-plugin-chromium#readme",
   "author": "dsh-plugin-chromium contributors"
 }

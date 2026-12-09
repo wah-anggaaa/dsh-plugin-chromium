@@ -1,7 +1,7 @@
 # dsh-plugin-chromium
 
 [![npm version](https://img.shields.io/npm/v/dsh-plugin-chromium.svg)](https://www.npmjs.com/package/dsh-plugin-chromium)
-[![CI](https://github.com/wahanggaaa-code/dsh-plugin-chromium/actions/workflows/ci.yml/badge.svg)](https://github.com/wahanggaaa-code/dsh-plugin-chromium/actions/workflows/ci.yml)
+[![CI](https://github.com/wah-anggaaa/dsh-plugin-chromium/actions/workflows/ci.yml/badge.svg)](https://github.com/wah-anggaaa/dsh-plugin-chromium/actions/workflows/ci.yml)
 [![npm downloads](https://img.shields.io/npm/dm/dsh-plugin-chromium.svg)](https://www.npmjs.com/package/dsh-plugin-chromium)
 [![license](https://img.shields.io/npm/l/dsh-plugin-chromium.svg)](LICENSE)
 [![node](https://img.shields.io/node/v/dsh-plugin-chromium.svg)](package.json)

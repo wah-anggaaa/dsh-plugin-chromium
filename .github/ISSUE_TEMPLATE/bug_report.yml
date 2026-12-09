@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         Terima kasih sudah meluangkan waktu. Sebelum mengisi, cek dulu bagian
-        **Troubleshooting** di [README](https://github.com/wahanggaaa-code/dsh-plugin-chromium#10-troubleshooting)
+        **Troubleshooting** di [README](https://github.com/wah-anggaaa/dsh-plugin-chromium#10-troubleshooting)
         dan cari issue yang sudah ada.
 
         ⚠️ **Jangan pernah menempel cookie, token, atau isi profil browser.** Ganti dengan `***`.
