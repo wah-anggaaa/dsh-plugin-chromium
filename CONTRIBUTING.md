@@ -89,19 +89,8 @@ Rilis otomatis lewat GitHub Actions (`.github/workflows/release.yml`).
 1. Naikkan versi di `package.json` (semver) dan catat perubahan di `CHANGELOG.md`
 2. `npm test` sampai lulus
 3. Commit, lalu buat dan push tag: `git tag v0.x.y && git push origin v0.x.y`
-4. Workflow **Release** langsung jalan: tes → cek versi `package.json` = tag → `npm stage publish --access public` → GitHub Release
-5. **Setujui** paket yang di-stage, karena npm mewajibkan bukti 2FA untuk publikasi:
-
-   ```bash
-   npm stage list
-   npm stage approve <stage-id> --otp=<kode authenticator>
-   ```
-
-   Tanpa langkah ini versi tetap tidak bisa diakses publik.
-
-### Kenapa paket di-stage, bukan langsung publish?
-
-Akun dengan 2FA `auth-and-writes` tidak bisa menyelesaikan `npm publish` tanpa manusia yang mengetik OTP. `npm stage publish` menaruh versi di registry **tanpa akses publik** dan tanpa prompt 2FA, jadi CI bisa jalan otomatis sementara approval dilakukan kapan saja.
+4. Workflow **Release** langsung jalan: tes → cek versi `package.json` = tag → `npm publish --access public --provenance` → GitHub Release
+5. Verifikasi versi di registry: `npm view dsh-plugin-chromium version`
 
 ### Kredensial yang perlu disiapkan sekali
 
@@ -109,8 +98,10 @@ Pilih salah satu (workflow mendeteksi otomatis):
 
 | Jalur | Cara menyiapkan |
 |---|---|
-| **Trusted publishing (OIDC)** — disarankan | npmjs.com → halaman paket → *Settings* → *Trusted publishing* → tambahkan repo `wahanggaaa-code/dsh-plugin-chromium` dan workflow `release.yml`. Tidak perlu secret sama sekali |
-| **Token** | Buat granular access token (read/write) lalu simpan sebagai secret repo `NPM_TOKEN`. Token dengan *bypass 2FA* tidak lagi disarankan npm |
+| **Trusted publishing (OIDC)** — disarankan | npmjs.com → halaman paket → *Settings* → *Trusted publishing* → tambahkan repo `wah-anggaaa/dsh-plugin-chromium` dan workflow `release.yml`. Tidak perlu secret sama sekali |
+| **Token** | Buat granular access token dengan izin package **read and write**, lalu simpan sebagai secret repo `NPM_TOKEN`. Token harus dapat melakukan publish tanpa prompt interaktif jika akun memakai 2FA. |
+
+Token tidak boleh dimasukkan ke source code, workflow YAML, `.npmrc` yang di-commit, atau chat. Jika npm menolak publish karena 2FA, buat ulang token automation dengan izin publish/2FA yang sesuai kebijakan npm.
 
 Uji alur tanpa menyentuh npm: **Actions → Release → Run workflow** dengan `dry_run` = true.
 

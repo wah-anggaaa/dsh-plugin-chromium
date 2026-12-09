@@ -1,16 +1,9 @@
 name: Release
 
-# Rilis otomatis: push tag vX.Y.Z → tes → stage paket ke npm → buat GitHub Release.
+# Rilis otomatis: push tag vX.Y.Z → tes → publish paket ke npm → buat GitHub Release.
 #
-# Kenapa "stage" dan bukan langsung publish: akun ini bermode 2FA `auth-and-writes`,
-# sehingga publish yang membawa bukti 2FA wajib. `npm stage publish` menaruh versi di
-# registry tanpa akses publik dan tanpa prompt 2FA, lalu Anda menyetujuinya kapan saja
-# dengan kode OTP:
-#
-#   npm stage list
-#   npm stage approve <stage-id> --otp=<kode>
-#
-# Lihat https://docs.npmjs.com/cli/v11/commands/npm-stage
+# Trusted publishing memakai OIDC tanpa secret. Alternatifnya, NPM_TOKEN harus berupa
+# granular automation token dengan izin publish untuk package ini.
 on:
   push:
     tags: ['v*']
@@ -82,28 +75,19 @@ jobs:
       - name: Pratinjau isi paket
         run: npm pack --dry-run
 
-      - name: Stage paket ke npm (trusted publishing / OIDC)
+      - name: Publish paket ke npm (trusted publishing / OIDC)
         if: github.ref_type == 'tag' && env.DRY_RUN != 'true' && env.NPM_TOKEN == ''
-        run: npm stage publish --access public --provenance
+        run: npm publish --access public --provenance
 
-      - name: Stage paket ke npm (NPM_TOKEN)
+      - name: Publish paket ke npm (NPM_TOKEN)
         if: github.ref_type == 'tag' && env.DRY_RUN != 'true' && env.NPM_TOKEN != ''
-        run: npm stage publish --access public --provenance
+        run: npm publish --access public --provenance
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
-      - name: Ringkasan langkah selanjutnya
+      - name: Ringkasan release
         if: github.ref_type == 'tag' && env.DRY_RUN != 'true'
-        run: |
-          {
-            echo "### v$VERSION di-stage di npm"
-            echo ""
-            echo "Setujui dengan 2FA kapan saja:"
-            echo '```bash'
-            echo "npm stage list"
-            echo "npm stage approve <stage-id> --otp=<kode>"
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
+        run: echo "v$VERSION berhasil dipublish ke npm." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Buat GitHub Release
         if: github.ref_type == 'tag'
