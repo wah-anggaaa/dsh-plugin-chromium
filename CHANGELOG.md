@@ -44,6 +44,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Rilis otomatis** (`.github/workflows/release.yml`): push tag `v*` → tes → `npm stage publish --access public` → GitHub Release, mendukung trusted publishing (OIDC) atau secret `NPM_TOKEN`
 - `npm test` kini bisa melewati tes browser-terpasang lewat `DSH_TEST_INSTALLED_BROWSERS=0` (dipakai CI)
 
+### Changed
+- `README.md`: samakan syarat versi Node.js (`≥ 22.19.0`) dengan `engines` di `package.json` dan hapus keharusan `pnpm`
+- Hapus `pnpm-lock.yaml` agar hanya memakai satu lockfile (`package-lock.json`) sesuai workflow CI/rilis (`npm ci`)
+
+### Fixed
+- `lib/locate.js` (macOS): kandidat di `~/Applications` kini menunjuk ke dalam bundle `.app` (`~/Applications/<App>.app/Contents/MacOS/<Executable>`), bukan binary lepas `~/Applications/<Executable>`
+- `lib/locate.js` (Windows/Linux): pencarian Edge lewat `PATH` di Windows kini memakai `msedge.exe` (bukan `edge.exe`), serta mendukung nama binary standar Linux (`google-chrome`, `microsoft-edge`) di `PATH`
+
 ### Planned
 - Firefox/Safari support via Marionette/WebKit protocols
 - Plugin detail page (icon, screenshots, locale)

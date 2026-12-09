@@ -62,12 +62,11 @@ Lalu model cukup memanggil `helium_type {ref: 3, text: "budi"}` atau `helium_cli
 
 | Kebutuhan | Versi |
 |---|---|
-| Node.js | ≥ 24.9 (sesuai kebutuhan DSH 0.2.2) |
-| pnpm | `npm i -g pnpm@10` |
+| Node.js | ≥ 22.19.0 (sesuai `engines` di `package.json`; DSH 0.2.2 sendiri menyarankan ≥ 24.9) |
 | DeepSeek Harness | `npm i -g @deepseek-ai/dsh` (sudah diuji dengan **0.2.2-rc.5**) |
 | Browser (pilih satu) | **Helium** — [helium.computer](https://helium.computer) · **Chrome** · **Edge** · **Brave** (semua berbasis Chromium dan mendukung CDP) |
 
-Kalau hanya memakai **versi MCP**, cukup Node.js ≥ 20 dan Helium. DSH dan pnpm tidak diperlukan.
+Kalau hanya memakai **versi MCP**, cukup Node.js ≥ 22.19.0 dan salah satu browser di atas — DSH tidak diperlukan.
 
 ## 2. Instal plugin
 
@@ -172,20 +171,20 @@ Edit file patch milik profil, misalnya `~/.dsh/profiles/web/cordis.patch.yml`:
 
 Lokasi executable yang dideteksi otomatis per `browserType`:
 - **Helium**
-  - macOS: `/Applications/Helium.app/Contents/MacOS/Helium`
-  - Windows: `%LOCALAPPDATA%\imput\Helium\Application\chrome.exe`
+  - macOS: `/Applications/Helium.app/Contents/MacOS/Helium`, `~/Applications/Helium.app/Contents/MacOS/Helium`
+  - Windows: `%LOCALAPPDATA%\imput\Helium\Application\chrome.exe`, `%PROGRAMFILES%\imput\Helium\Application\chrome.exe`, `helium.exe` di PATH
   - Linux: `helium` di PATH, `/usr/bin/helium`, `/opt/helium/helium`, `~/.local/bin/helium`, `~/Applications/Helium.AppImage`
 - **Chrome**
-  - macOS: `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome`
-  - Windows: `%LOCALAPPDATA%\Google\Chrome\Application\chrome.exe`, `C:\Program Files\Google\Chrome\Application\chrome.exe`
+  - macOS: `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome`, `~/Applications/Google Chrome.app/Contents/MacOS/Google Chrome`
+  - Windows: `%LOCALAPPDATA%\Google\Chrome\Application\chrome.exe`, `C:\Program Files\Google\Chrome\Application\chrome.exe`, `chrome.exe` di PATH
   - Linux: `google-chrome` / `google-chrome-stable` di PATH, `/usr/bin/google-chrome`
 - **Edge**
-  - macOS: `/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge`
-  - Windows: `%LOCALAPPDATA%\Microsoft\Edge\Application\msedge.exe`, `C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`
+  - macOS: `/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge`, `~/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge`
+  - Windows: `%LOCALAPPDATA%\Microsoft\Edge\Application\msedge.exe`, `C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`, `msedge.exe` di PATH
   - Linux: `microsoft-edge` di PATH, `/usr/bin/microsoft-edge`
 - **Brave**
-  - macOS: `/Applications/Brave Browser.app/Contents/MacOS/Brave Browser`
-  - Windows: `%LOCALAPPDATA%\BraveSoftware\Brave-Browser\Application\brave.exe`
+  - macOS: `/Applications/Brave Browser.app/Contents/MacOS/Brave Browser`, `~/Applications/Brave Browser.app/Contents/MacOS/Brave Browser`
+  - Windows: `%LOCALAPPDATA%\BraveSoftware\Brave-Browser\Application\brave.exe`, `brave.exe` di PATH
   - Linux: `brave-browser` di PATH, `/usr/bin/brave-browser`
 
 Kalau tidak terdeteksi, isi `browserPath` dengan path lengkap executable browser Anda.
@@ -372,7 +371,7 @@ helium> eval document.title     # di playground TIDAK ada dialog izin
 ## 8. Tes
 
 ```bash
-npm test     # 72 tes: tes browser, kendali penuh, mode visual, MCP, dan lintas-browser
+npm test     # 74 tes: tes browser, kendali penuh, mode visual, MCP, dan lintas-browser
              # (tes lintas-browser otomatis di-skip bila browser yang diuji tidak terpasang)
 HELIUM_TEST_BIN=/path/ke/helium npm test   # tes langsung dengan Helium Anda
 ```
